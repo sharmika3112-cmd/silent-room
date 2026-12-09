@@ -480,7 +480,12 @@ class Game {
       );
       const actors = [
         { x: this.player.x, y: this.player.y, width: this.player.width, height: this.player.height },
-        { x: this.enemy.x, y: this.enemy.y, width: this.enemy.width, height: this.enemy.height }
+        ...this.enemies.map((enemy) => ({
+          x: enemy.x,
+          y: enemy.y,
+          width: enemy.width,
+          height: enemy.height
+        }))
       ];
       const blocksActor = actors.some((actor) => this.rectanglesOverlap(
         candidate,
