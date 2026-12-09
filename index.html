@@ -18,6 +18,9 @@
           <button class="menu-button primary-button" type="button" data-screen-target="game">
             Play
           </button>
+          <button class="menu-button" type="button" data-screen-target="levelSelect">
+            Level Select
+          </button>
           <button class="menu-button" type="button" data-screen-target="howToPlay">
             How to Play
           </button>
@@ -25,8 +28,30 @@
             Credits
           </button>
         </nav>
+        <div class="campaign-progress" aria-live="polite">
+          <p id="campaignProgressSummary">ROOMS UNLOCKED 1 / 5</p>
+          <p id="campaignBestScore">BEST SCORE —</p>
+          <p data-progress-warning role="status" hidden></p>
+          <button class="menu-button reset-progress-button" type="button" data-reset-progress>
+            Reset Progress
+          </button>
+        </div>
       </div>
       <span class="room-light" aria-hidden="true"></span>
+    </section>
+
+    <section class="screen content-screen level-select-screen" id="levelSelectScreen" aria-labelledby="levelSelectTitle" hidden>
+      <div class="content-panel">
+        <p class="eyebrow">FIVE ROOMS. ONE WAY OUT.</p>
+        <h2 id="levelSelectTitle">Level Select</h2>
+        <p>Complete each room to unlock the next. Best scores are saved between visits.</p>
+        <div class="level-select-list" id="levelSelectList" role="group" aria-label="Available levels"></div>
+        <p data-progress-warning role="status" hidden></p>
+        <button class="menu-button reset-progress-button" type="button" data-reset-progress>
+          Reset Progress
+        </button>
+        <button class="menu-button back-button" type="button" data-screen-target="menu">Back</button>
+      </div>
     </section>
 
     <section class="screen content-screen" id="howToPlayScreen" aria-labelledby="howToPlayTitle" hidden>
@@ -200,6 +225,7 @@
   <script src="js/enemy.js"></script>
   <script src="js/hiding-system.js"></script>
   <script src="js/score-system.js"></script>
+  <script src="js/progress-system.js"></script>
   <script src="js/audio-system.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>

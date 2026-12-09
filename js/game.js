@@ -21,7 +21,9 @@ class Game {
       throw new Error("HTML5 Canvas 2D context is unavailable.");
     }
 
-    this.currentLevelIndex = 0;
+    this.progressSystem = new ProgressSystem(levels.length);
+    const savedProgress = this.progressSystem.getSnapshot();
+    this.currentLevelIndex = savedProgress.lastPlayedLevelId - 1;
     this.currentLevel = levels[this.currentLevelIndex];
     this.canvas.width = this.currentLevel.width;
     this.canvas.height = this.currentLevel.height;
@@ -69,6 +71,10 @@ class Game {
     this.gameOverTitle = document.getElementById("gameOverTitle");
     this.gameOverMessage = document.getElementById("gameOverMessage");
     this.audioToggleButton = document.getElementById("audioToggleButton");
+    this.levelSelectList = document.getElementById("levelSelectList");
+    this.campaignProgressSummary = document.getElementById("campaignProgressSummary");
+    this.campaignBestScore = document.getElementById("campaignBestScore");
+    this.progressWarnings = document.querySelectorAll("[data-progress-warning]");
     this.defaultGameMessage = this.currentLevel.tutorial;
     this.gameMessage.textContent = this.defaultGameMessage;
     this.objectiveText.textContent = this.currentLevel.objective;
@@ -106,6 +112,8 @@ class Game {
     this.updateScoreHud();
     this.updateCountdownDisplay();
     this.updateNextLevelButton();
+    this.updateProgressDisplay();
+    this.updateLevelSelect();
 
     this.animationFrame = null;
     this.isRunning = false;
@@ -133,6 +141,8 @@ class Game {
       this.resetRun();
     }
 
+    this.progressSystem.markPlayed(this.currentLevel.id);
+    this.updateProgressDisplay();
     this.isRunning = true;
     this.startAudio();
     const now = performance.now();
@@ -535,25 +545,99 @@ class Game {
   }
 
   updateNextLevelButton() {
-    const hasNextLevel = this.currentLevelIndex + 1 < levels.length;
+    const nextLevel = levels[this.currentLevelIndex + 1];
+    const hasNextLevel = Boolean(nextLevel && this.progressSystem.isUnlocked(nextLevel.id));
     this.nextLevelButton.disabled = !hasNextLevel;
     this.nextLevelButton.title = hasNextLevel ?
-      `Continue to ${levels[this.currentLevelIndex + 1].name}.` :
+      `Continue to ${nextLevel.name}.` :
       "There are no more available levels yet.";
   }
 
-  advanceToNextLevel() {
-    if (!this.isLevelComplete || this.currentLevelIndex + 1 >= levels.length) {
-      return false;
+  updateProgressDisplay() {
+    const snapshot = this.progressSystem.getSnapshot();
+    this.campaignProgressSummary.textContent =
+      `ROOMS UNLOCKED ${snapshot.unlockedLevelId} / ${levels.length}`;
+    this.campaignBestScore.textContent = `BEST SCORE ${snapshot.bestScore}`;
+    this.progressWarnings.forEach((warning) => {
+      warning.hidden = !snapshot.storageWarning;
+      warning.textContent = snapshot.storageWarning;
+    });
+  }
+
+  updateLevelSelect() {
+    const snapshot = this.progressSystem.getSnapshot();
+    this.levelSelectList.replaceChildren();
+    levels.forEach((level) => {
+      const unlocked = this.progressSystem.isUnlocked(level.id);
+      const bestScore = snapshot.bestScores[level.id];
+      const completed = snapshot.completedLevelIds.includes(level.id);
+      const option = document.createElement("button");
+      const title = document.createElement("strong");
+      const details = document.createElement("span");
+      option.className = "level-option";
+      option.type = "button";
+      option.dataset.levelId = String(level.id);
+      option.disabled = !unlocked;
+      option.setAttribute("aria-pressed", String(this.currentLevel.id === level.id));
+      option.title = unlocked ?
+        `Play level ${level.id}: ${level.name}.` :
+        "Complete the previous room to unlock this level.";
+      title.textContent = `ROOM ${String(level.id).padStart(2, "0")} · ${level.name.toUpperCase()}`;
+      details.textContent = !unlocked ?
+        "LOCKED · COMPLETE THE PREVIOUS ROOM" :
+        `${completed ? "CLEARED" : "UNLOCKED"} · BEST SCORE ${bestScore === undefined ? "—" : bestScore}`;
+      option.append(title, details);
+      this.levelSelectList.append(option);
+    });
+  }
+
+  setCurrentLevel(levelId) {
+    if (!Number.isInteger(levelId) || levelId < 1 || levelId > levels.length) {
+      throw new RangeError(`Unknown SILENT ROOM level: ${levelId}`);
     }
 
-    this.stop();
-    this.currentLevelIndex += 1;
+    this.currentLevelIndex = levelId - 1;
     this.currentLevel = levels[this.currentLevelIndex];
     this.canvas.width = this.currentLevel.width;
     this.canvas.height = this.currentLevel.height;
     this.defaultGameMessage = this.currentLevel.tutorial;
     this.resetRun();
+    this.updateLevelSelect();
+  }
+
+  selectLevel(levelId) {
+    if (!this.progressSystem.isUnlocked(levelId)) {
+      return false;
+    }
+
+    this.stop();
+    this.setCurrentLevel(levelId);
+    this.progressSystem.markPlayed(levelId);
+    this.updateProgressDisplay();
+    return true;
+  }
+
+  resetProgress() {
+    this.stop();
+    const persisted = this.progressSystem.reset();
+    this.setCurrentLevel(1);
+    this.updateProgressDisplay();
+    this.updateLevelSelect();
+    return persisted;
+  }
+
+  advanceToNextLevel() {
+    const nextLevel = levels[this.currentLevelIndex + 1];
+    if (
+      !this.isLevelComplete ||
+      !nextLevel ||
+      !this.progressSystem.isUnlocked(nextLevel.id)
+    ) {
+      return false;
+    }
+
+    this.stop();
+    this.setCurrentLevel(nextLevel.id);
     showScreen("game");
     return true;
   }
@@ -573,6 +657,10 @@ class Game {
       return false;
     }
 
+    const result = this.scoreSystem.getSnapshot();
+    this.progressSystem.recordRun(this.currentLevel.id, result.score, result.elapsed, false);
+    this.updateProgressDisplay();
+    this.updateLevelSelect();
     this.runLost = true;
     this.runCaught = reason === "caught";
     this.runExpired = reason === "timeout";
@@ -650,6 +738,10 @@ class Game {
 
     this.isLevelComplete = true;
     this.runWon = this.currentLevelIndex === levels.length - 1;
+    const result = this.scoreSystem.getSnapshot();
+    this.progressSystem.recordRun(this.currentLevel.id, result.score, result.elapsed, true);
+    this.updateProgressDisplay();
+    this.updateLevelSelect();
     this.updateScoreHud();
     this.completedLevelName.textContent = this.currentLevel.name.toUpperCase();
     this.completedLevelTitle.textContent = this.runWon ?

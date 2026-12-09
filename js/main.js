@@ -15,6 +15,24 @@ function initializeGame() {
   document.getElementById("retryButton").addEventListener("click", () => {
     window.silentRoomGame.retryLevel();
   });
+  document.getElementById("levelSelectList").addEventListener("click", (event) => {
+    const option = event.target.closest("[data-level-id]");
+    if (!option || option.disabled) {
+      return;
+    }
+
+    const selected = window.silentRoomGame.selectLevel(Number(option.dataset.levelId));
+    if (selected) {
+      showScreen("game");
+    }
+  });
+  document.querySelectorAll("[data-reset-progress]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (window.confirm("Reset all unlocked rooms and saved scores? This cannot be undone.")) {
+        window.silentRoomGame.resetProgress();
+      }
+    });
+  });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !document.getElementById("menuScreen").hidden) {
@@ -32,6 +50,7 @@ function showScreen(screenName) {
     menu: "menuScreen",
     howToPlay: "howToPlayScreen",
     credits: "creditsScreen",
+    levelSelect: "levelSelectScreen",
     game: "gameScreen",
     levelComplete: "levelCompleteScreen",
     gameOver: "gameOverScreen"
@@ -50,6 +69,9 @@ function showScreen(screenName) {
   if (window.silentRoomGame) {
     if (screenName === "game") {
       window.silentRoomGame.start();
+    } else if (screenName === "levelSelect") {
+      window.silentRoomGame.updateProgressDisplay();
+      window.silentRoomGame.updateLevelSelect();
     } else {
       window.silentRoomGame.stop();
     }
