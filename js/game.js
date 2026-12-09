@@ -62,9 +62,12 @@ class Game {
     this.countdownTimer = document.getElementById("countdownTimer");
     this.completedLevelName = document.getElementById("completedLevelName");
     this.completedLevelTitle = document.getElementById("levelCompleteTitle");
+    this.completionEyebrow = document.getElementById("completionEyebrow");
     this.completedSurvivalTime = document.getElementById("completedSurvivalTime");
     this.completedScore = document.getElementById("completedScore");
     this.nextLevelButton = document.getElementById("nextLevelButton");
+    this.gameOverTitle = document.getElementById("gameOverTitle");
+    this.gameOverMessage = document.getElementById("gameOverMessage");
     this.audioToggleButton = document.getElementById("audioToggleButton");
     this.defaultGameMessage = this.currentLevel.tutorial;
     this.gameMessage.textContent = this.defaultGameMessage;
@@ -74,6 +77,8 @@ class Game {
     this.gameMessageUntil = 0;
     this.runCaught = false;
     this.runExpired = false;
+    this.runLost = false;
+    this.runWon = false;
     this.isLevelComplete = false;
     this.exitMessageShown = false;
     this.levelTimeRemaining = this.getLevelTimeLimit();
@@ -124,7 +129,7 @@ class Game {
       return;
     }
 
-    if (this.runCaught || this.runExpired || this.isLevelComplete) {
+    if (this.runCaught || this.runExpired || this.runLost || this.runWon || this.isLevelComplete) {
       this.resetRun();
     }
 
@@ -160,6 +165,8 @@ class Game {
     this.gameMessageUntil = 0;
     this.runCaught = false;
     this.runExpired = false;
+    this.runLost = false;
+    this.runWon = false;
     this.isLevelComplete = false;
     this.exitMessageShown = false;
     this.levelTimeRemaining = this.getLevelTimeLimit();
@@ -233,9 +240,14 @@ class Game {
     this.updateShiftingWalls(delta);
     this.updatePlayer(delta);
     const noise = this.noiseSystem.getSnapshot(this.player);
-    this.enemies.forEach((enemy) =>
-      enemy.update(delta, noise, this.player, this.collisionSystem)
-    );
+    this.enemies.forEach((enemy) => {
+      if (this.isRunning) {
+        enemy.update(delta, noise, this.player, this.collisionSystem);
+      }
+    });
+    if (!this.isRunning) {
+      return;
+    }
     this.scoreSystem.update(delta, this.player.isMoving && this.player.isSilent);
     this.updateScoreHud();
     this.updateEnemyIndicator();
@@ -546,18 +558,39 @@ class Game {
     return true;
   }
 
-  expireRun() {
-    this.runExpired = true;
-    this.gameMessage.textContent = "TIME EXPIRED — RETURN TO THE MENU TO TRY AGAIN.";
-    this.gameMessageUntil = 0;
-    this.keys.clear();
+  retryLevel() {
+    if (!this.runLost) {
+      return false;
+    }
+
+    this.resetRun();
+    showScreen("game");
+    return true;
+  }
+
+  failRun(reason) {
+    if (this.runLost || this.isLevelComplete) {
+      return false;
+    }
+
+    this.runLost = true;
+    this.runCaught = reason === "caught";
+    this.runExpired = reason === "timeout";
+    this.gameOverTitle.textContent = reason === "caught" ? "YOU WERE CAUGHT" : "TIME RAN OUT";
+    this.gameOverMessage.textContent = reason === "caught" ?
+      "The enemy found you. Retry this level or return to the menu." :
+      "The room went silent. Retry this level or return to the menu.";
     this.stop();
-    this.updateCountdownDisplay();
-    this.render(performance.now(), 0);
+    showScreen("gameOver");
+    return true;
+  }
+
+  expireRun() {
+    this.failRun("timeout");
   }
 
   handleDetection(event) {
-    if (this.runExpired || this.isLevelComplete) {
+    if (this.runLost || this.runExpired || this.isLevelComplete) {
       return;
     }
 
@@ -566,19 +599,18 @@ class Game {
       return;
     }
 
-    if (type === "caught") {
-      this.runCaught = true;
-    }
-
     this.audioSystem.playAlert(type === "chase" || type === "sighted" || type === "caught");
     this.scoreSystem.applyDetectionPenalty();
     this.updateScoreHud();
+    if (type === "caught") {
+      this.failRun("caught");
+      return;
+    }
+
     const warning = type === "sighted" ?
       "SPOTTED — BREAK LINE OF SIGHT!" :
       type === "chase" ?
-      "DANGER — CHASE STARTED" :
-      type === "caught" ?
-        "YOU WERE CAUGHT. RETURN TO THE MENU TO TRY AGAIN." :
+        "DANGER — CHASE STARTED" :
         `DETECTED — SCORE -${this.scoreSystem.detectionPenalty}`;
     this.gameMessage.textContent = warning;
     this.gameMessageUntil = this.gameTime + 2.8;
@@ -586,7 +618,7 @@ class Game {
 
   checkExit() {
     const exits = this.currentLevel.exits || (this.currentLevel.exit ? [this.currentLevel.exit] : []);
-    if (exits.length === 0 || this.isLevelComplete || this.runExpired) {
+    if (exits.length === 0 || this.isLevelComplete || this.runLost || this.runExpired) {
       return false;
     }
 
@@ -612,14 +644,20 @@ class Game {
   }
 
   completeLevel() {
-    if (this.runCaught || this.runExpired || this.isLevelComplete) {
+    if (this.runCaught || this.runLost || this.runExpired || this.isLevelComplete) {
       return;
     }
 
     this.isLevelComplete = true;
+    this.runWon = this.currentLevelIndex === levels.length - 1;
     this.updateScoreHud();
     this.completedLevelName.textContent = this.currentLevel.name.toUpperCase();
-    this.completedLevelTitle.textContent = `LEVEL ${this.currentLevel.id} COMPLETED`;
+    this.completedLevelTitle.textContent = this.runWon ?
+      "SILENT ROOM COMPLETED" :
+      `LEVEL ${this.currentLevel.id} COMPLETED`;
+    this.completionEyebrow.textContent = this.runWon ?
+      "YOU SURVIVED ALL FIVE ROOMS" :
+      "YOU MADE IT OUT";
     this.completedSurvivalTime.textContent = this.survivalTimer.textContent;
     this.completedScore.textContent = this.scoreValue.textContent;
     this.updateNextLevelButton();

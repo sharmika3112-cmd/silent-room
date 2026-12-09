@@ -239,6 +239,17 @@ body {
   margin: 0;
 }
 
+.game-over-screen h2 {
+  color: #b85a52;
+  text-shadow: 0 0 24px rgba(157, 35, 29, 0.3);
+}
+
+.game-over-screen .content-panel > p:not(.eyebrow) {
+  max-width: 34rem;
+  margin-right: auto;
+  margin-left: auto;
+}
+
 .next-level-button:disabled {
   border-color: rgba(151, 145, 137, 0.2);
   color: #77736b;

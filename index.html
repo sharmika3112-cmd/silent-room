@@ -152,7 +152,7 @@
       hidden
     >
       <div class="content-panel">
-        <p class="eyebrow">YOU MADE IT OUT</p>
+        <p class="eyebrow" id="completionEyebrow">YOU MADE IT OUT</p>
         <h2 id="levelCompleteTitle">LEVEL 1 COMPLETED</h2>
         <p class="completed-level-name" id="completedLevelName">THE SILENT BEGINNING</p>
         <div class="completion-stats" role="group" aria-label="Level results">
@@ -169,6 +169,23 @@
           >
             Next Level
           </button>
+          <button class="menu-button" type="button" data-screen-target="menu">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <section
+      class="screen content-screen completion-screen game-over-screen"
+      id="gameOverScreen"
+      aria-labelledby="gameOverTitle"
+      hidden
+    >
+      <div class="content-panel">
+        <p class="eyebrow">THE ROOM CLAIMED YOU</p>
+        <h2 id="gameOverTitle">RUN ENDED</h2>
+        <p id="gameOverMessage">The enemy caught you.</p>
+        <div class="completion-buttons">
+          <button class="menu-button primary-button" id="retryButton" type="button">Retry Level</button>
           <button class="menu-button" type="button" data-screen-target="menu">Main Menu</button>
         </div>
       </div>

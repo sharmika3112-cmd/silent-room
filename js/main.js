@@ -12,6 +12,9 @@ function initializeGame() {
   document.getElementById("nextLevelButton").addEventListener("click", () => {
     window.silentRoomGame.advanceToNextLevel();
   });
+  document.getElementById("retryButton").addEventListener("click", () => {
+    window.silentRoomGame.retryLevel();
+  });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !document.getElementById("menuScreen").hidden) {
@@ -30,7 +33,8 @@ function showScreen(screenName) {
     howToPlay: "howToPlayScreen",
     credits: "creditsScreen",
     game: "gameScreen",
-    levelComplete: "levelCompleteScreen"
+    levelComplete: "levelCompleteScreen",
+    gameOver: "gameOverScreen"
   };
   const activeScreenId = screenIds[screenName];
 
