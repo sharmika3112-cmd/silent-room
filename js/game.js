@@ -1,4 +1,4 @@
-// Main game setup and rendering for Phase 1.
+// Main game setup and rendering for the first playable room.
 class Game {
   constructor(canvasId) {
     this.canvas = document.getElementById(canvasId);
@@ -9,49 +9,420 @@ class Game {
     }
 
     this.currentLevel = levels[0];
-
-    // Keep a fixed 16:9 game world. CSS scales the canvas without distortion.
     this.canvas.width = this.currentLevel.width;
     this.canvas.height = this.currentLevel.height;
-
     this.player = new Player(
       this.currentLevel.width / 2,
       this.currentLevel.height / 2
     );
 
-    this.draw();
+    this.animationFrame = null;
+    this.isRunning = false;
+    this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.dust = Array.from({ length: 58 }, () => ({
+      x: Math.random() * this.canvas.width,
+      y: Math.random() * this.canvas.height,
+      radius: 0.6 + Math.random() * 1.4,
+      speed: 3 + Math.random() * 8,
+      drift: -2 + Math.random() * 4,
+      opacity: 0.12 + Math.random() * 0.28
+    }));
+
+    this.animate = this.animate.bind(this);
+    this.handleResize = () => {
+      if (this.isRunning) {
+        this.render(performance.now());
+      }
+    };
+    window.addEventListener("resize", this.handleResize);
   }
 
-  drawBackground() {
-    const gradient = this.context.createRadialGradient(
-      this.canvas.width / 2,
-      this.canvas.height / 2,
-      20,
-      this.canvas.width / 2,
-      this.canvas.height / 2,
-      this.canvas.width * 0.7
-    );
-    gradient.addColorStop(0, "#1c2221");
-    gradient.addColorStop(0.55, "#111414");
-    gradient.addColorStop(1, "#080909");
+  start() {
+    if (this.isRunning) {
+      return;
+    }
 
-    this.context.fillStyle = gradient;
-    this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.isRunning = true;
+    const now = performance.now();
+    this.startTime = now;
+    this.lastFrameTime = now;
+    this.render(now, 0);
 
-    // Very subtle room lines give the placeholder a readable scene.
-    this.context.strokeStyle = "rgba(170, 185, 180, 0.07)";
-    this.context.lineWidth = 2;
-    this.context.strokeRect(40, 40, this.canvas.width - 80, this.canvas.height - 80);
+    if (!this.reducedMotion) {
+      this.animationFrame = window.requestAnimationFrame(this.animate);
+    }
   }
 
-  draw() {
-    this.drawBackground();
-    this.player.draw(this.context);
+  stop() {
+    this.isRunning = false;
+    if (this.animationFrame !== null) {
+      window.cancelAnimationFrame(this.animationFrame);
+      this.animationFrame = null;
+    }
+  }
 
-    // Phase 1 display only: level name and world size.
-    this.context.fillStyle = "rgba(215, 208, 197, 0.55)";
-    this.context.font = "18px Georgia";
-    this.context.textAlign = "center";
-    this.context.fillText(this.currentLevel.name, this.canvas.width / 2, 74);
+  animate(now) {
+    if (!this.isRunning) {
+      return;
+    }
+
+    const delta = Math.min((now - this.lastFrameTime) / 1000, 0.05);
+    this.lastFrameTime = now;
+    this.render(now, delta);
+    this.animationFrame = window.requestAnimationFrame(this.animate);
+  }
+
+  render(now, delta = 0) {
+    const time = (now - this.startTime) / 1000;
+    this.drawRoom(time);
+    this.drawDust(time, delta);
+    this.drawVignette();
+
+    const flickerWave = Math.sin(time * 0.47);
+    const screenFlicker = flickerWave > 0.996 ? 0.045 : flickerWave > 0.988 ? 0.012 : 0;
+    if (screenFlicker > 0) {
+      this.context.fillStyle = `rgba(225, 222, 210, ${screenFlicker})`;
+      this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+  }
+
+  drawRoom(time) {
+    const context = this.context;
+    context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.drawWalls();
+    this.drawFloor();
+    this.drawDoor();
+    this.drawFurniture();
+    this.drawBrokenLight(time);
+    this.drawWarningLight(time);
+    this.drawCornerShadows();
+  }
+
+  drawWalls() {
+    const context = this.context;
+    const wall = context.createLinearGradient(0, 0, 0, 360);
+    wall.addColorStop(0, "#272826");
+    wall.addColorStop(0.55, "#242522");
+    wall.addColorStop(1, "#171918");
+    context.fillStyle = wall;
+    context.fillRect(0, 0, 960, 360);
+
+    const light = context.createRadialGradient(490, 195, 25, 490, 195, 430);
+    light.addColorStop(0, "rgba(146, 137, 112, 0.14)");
+    light.addColorStop(1, "rgba(0, 0, 0, 0)");
+    context.fillStyle = light;
+    context.fillRect(0, 0, 960, 360);
+
+    context.fillStyle = "rgba(5, 7, 7, 0.28)";
+    context.fillRect(0, 0, 960, 30);
+    context.strokeStyle = "rgba(5, 6, 6, 0.38)";
+    context.lineWidth = 2;
+    [92, 276, 492, 652, 864].forEach((x) => {
+      context.beginPath();
+      context.moveTo(x, 32);
+      context.lineTo(x, 350);
+      context.stroke();
+    });
+
+    context.strokeStyle = "rgba(171, 164, 143, 0.045)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(0, 128);
+    context.lineTo(960, 128);
+    context.moveTo(0, 268);
+    context.lineTo(960, 268);
+    context.stroke();
+
+    context.fillStyle = "rgba(8, 9, 8, 0.22)";
+    [[112, 96, 95, 24], [326, 202, 136, 34], [550, 76, 80, 18],
+      [486, 285, 116, 22], [80, 290, 76, 28]].forEach(([x, y, rx, ry]) => {
+      const stain = context.createRadialGradient(x, y, 2, x, y, rx);
+      stain.addColorStop(0, "rgba(7, 8, 7, 0.28)");
+      stain.addColorStop(1, "rgba(7, 8, 7, 0)");
+      context.fillStyle = stain;
+      context.fillRect(x - rx, y - ry, rx * 2, ry * 2);
+    });
+
+    context.strokeStyle = "rgba(8, 9, 8, 0.62)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(359, 54);
+    context.lineTo(352, 82);
+    context.lineTo(365, 99);
+    context.lineTo(354, 124);
+    context.moveTo(367, 97);
+    context.lineTo(386, 112);
+    context.lineTo(379, 130);
+    context.moveTo(535, 211);
+    context.lineTo(522, 228);
+    context.lineTo(531, 244);
+    context.lineTo(514, 266);
+    context.stroke();
+
+    context.fillStyle = "rgba(203, 195, 174, 0.32)";
+    context.font = "italic 15px Georgia";
+    context.textAlign = "center";
+    context.fillText(this.currentLevel.name.toUpperCase(), 478, 88);
+    context.fillStyle = "rgba(7, 8, 8, 0.38)";
+    context.fillRect(340, 99, 276, 1);
+  }
+
+  drawDoor() {
+    const context = this.context;
+    const doorX = 695;
+    const doorY = 112;
+    const doorWidth = 155;
+    const doorHeight = 241;
+    const frame = context.createLinearGradient(doorX - 12, 0, doorX + doorWidth + 12, 0);
+    frame.addColorStop(0, "#111514");
+    frame.addColorStop(0.5, "#37352f");
+    frame.addColorStop(1, "#101312");
+    context.fillStyle = frame;
+    context.fillRect(doorX - 12, doorY - 8, doorWidth + 24, doorHeight + 9);
+
+    const wood = context.createLinearGradient(doorX, 0, doorX + doorWidth, 0);
+    wood.addColorStop(0, "#25231f");
+    wood.addColorStop(0.5, "#3b3329");
+    wood.addColorStop(1, "#201f1b");
+    context.fillStyle = wood;
+    context.fillRect(doorX, doorY, doorWidth, doorHeight);
+
+    context.strokeStyle = "rgba(6, 8, 7, 0.76)";
+    context.lineWidth = 5;
+    context.strokeRect(doorX + 13, doorY + 13, doorWidth - 26, 93);
+    context.strokeRect(doorX + 13, doorY + 119, doorWidth - 26, 105);
+    context.strokeStyle = "rgba(150, 131, 103, 0.17)";
+    context.lineWidth = 1;
+    context.strokeRect(doorX + 18, doorY + 18, doorWidth - 36, 83);
+    context.strokeRect(doorX + 18, doorY + 124, doorWidth - 36, 95);
+
+    context.strokeStyle = "rgba(9, 10, 9, 0.8)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(doorX + 82, doorY + 20);
+    context.lineTo(doorX + 73, doorY + 49);
+    context.lineTo(doorX + 89, doorY + 67);
+    context.lineTo(doorX + 79, doorY + 96);
+    context.lineTo(doorX + 98, doorY + 123);
+    context.lineTo(doorX + 89, doorY + 155);
+    context.stroke();
+
+    context.fillStyle = "#88734f";
+    context.beginPath();
+    context.arc(doorX + 126, doorY + 132, 4, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "rgba(0, 0, 0, 0.72)";
+    context.beginPath();
+    context.arc(doorX + 126, doorY + 132, 1.8, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  drawFurniture() {
+    const context = this.context;
+    const shadow = context.createRadialGradient(229, 350, 8, 229, 350, 150);
+    shadow.addColorStop(0, "rgba(0, 0, 0, 0.5)");
+    shadow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    context.fillStyle = shadow;
+    context.fillRect(70, 265, 320, 100);
+
+    const cabinet = context.createLinearGradient(140, 0, 315, 0);
+    cabinet.addColorStop(0, "#211f1b");
+    cabinet.addColorStop(0.48, "#373027");
+    cabinet.addColorStop(1, "#1a1b18");
+    context.fillStyle = cabinet;
+    context.fillRect(145, 251, 170, 99);
+    context.fillStyle = "#171816";
+    context.fillRect(134, 244, 191, 12);
+    context.fillRect(154, 349, 13, 16);
+    context.fillRect(292, 349, 13, 16);
+    context.strokeStyle = "rgba(5, 6, 5, 0.8)";
+    context.lineWidth = 3;
+    context.strokeRect(157, 265, 67, 70);
+    context.strokeRect(233, 265, 68, 70);
+    context.fillStyle = "#887858";
+    context.fillRect(215, 293, 4, 12);
+    context.fillRect(240, 293, 4, 12);
+    context.strokeStyle = "rgba(135, 120, 94, 0.18)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(165, 273);
+    context.lineTo(195, 286);
+    context.lineTo(183, 301);
+    context.moveTo(276, 268);
+    context.lineTo(266, 283);
+    context.lineTo(281, 298);
+    context.stroke();
+
+    context.fillStyle = "rgba(146, 137, 112, 0.22)";
+    context.fillRect(156, 258, 143, 2);
+    context.fillStyle = "rgba(8, 9, 8, 0.7)";
+    context.beginPath();
+    context.ellipse(340, 351, 53, 9, -0.08, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  drawBrokenLight(time) {
+    const context = this.context;
+    const flicker = this.reducedMotion ? 0.62 : 0.48 + Math.sin(time * 2.4) * 0.07;
+    const glow = context.createRadialGradient(482, 74, 2, 482, 74, 210);
+    glow.addColorStop(0, `rgba(191, 183, 151, ${flicker * 0.13})`);
+    glow.addColorStop(1, "rgba(191, 183, 151, 0)");
+    context.fillStyle = glow;
+    context.fillRect(270, 0, 420, 290);
+
+    context.strokeStyle = "#101211";
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(477, 0);
+    context.lineTo(483, 43);
+    context.stroke();
+    context.fillStyle = "#171a18";
+    context.beginPath();
+    context.moveTo(456, 45);
+    context.lineTo(509, 45);
+    context.lineTo(499, 61);
+    context.lineTo(466, 61);
+    context.closePath();
+    context.fill();
+    context.fillStyle = `rgba(207, 194, 147, ${flicker})`;
+    context.fillRect(468, 61, 29, 4);
+    context.strokeStyle = "rgba(8, 9, 8, 0.9)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(465, 45);
+    context.lineTo(472, 40);
+    context.lineTo(479, 45);
+    context.moveTo(501, 44);
+    context.lineTo(508, 49);
+    context.stroke();
+  }
+
+  drawWarningLight(time) {
+    const context = this.context;
+    const pulse = this.reducedMotion ? 0.65 : 0.52 + Math.sin(time * 1.25) * 0.13;
+    const glow = context.createRadialGradient(872, 111, 2, 872, 111, 96);
+    glow.addColorStop(0, `rgba(164, 20, 15, ${pulse * 0.5})`);
+    glow.addColorStop(1, "rgba(164, 20, 15, 0)");
+    context.fillStyle = glow;
+    context.fillRect(770, 16, 190, 195);
+
+    context.fillStyle = "#161817";
+    context.fillRect(853, 92, 39, 37);
+    context.fillStyle = "#4a1715";
+    context.fillRect(858, 97, 29, 27);
+    context.fillStyle = `rgba(226, 47, 31, ${pulse})`;
+    context.beginPath();
+    context.arc(872, 110, 7, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "rgba(241, 95, 70, 0.55)";
+    context.beginPath();
+    context.arc(870, 108, 2, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  drawFloor() {
+    const context = this.context;
+    const floor = context.createLinearGradient(0, 350, 0, 540);
+    floor.addColorStop(0, "#252522");
+    floor.addColorStop(0.3, "#1d1e1b");
+    floor.addColorStop(1, "#111413");
+    context.fillStyle = floor;
+    context.fillRect(0, 350, 960, 190);
+
+    context.fillStyle = "#111413";
+    context.fillRect(0, 348, 960, 9);
+    context.strokeStyle = "rgba(154, 145, 124, 0.17)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(0, 350);
+    context.lineTo(960, 350);
+    context.stroke();
+
+    context.strokeStyle = "rgba(4, 6, 5, 0.44)";
+    context.lineWidth = 2;
+    [[0, 385, 960, 377], [0, 430, 960, 414], [0, 485, 960, 459]].forEach((line) => {
+      context.beginPath();
+      context.moveTo(line[0], line[1]);
+      context.lineTo(line[2], line[3]);
+      context.stroke();
+    });
+    context.strokeStyle = "rgba(159, 151, 132, 0.07)";
+    context.lineWidth = 1;
+    [[129, 358, 101, 540], [357, 358, 389, 540], [633, 358, 581, 540], [842, 358, 901, 540]].forEach((line) => {
+      context.beginPath();
+      context.moveTo(line[0], line[1]);
+      context.lineTo(line[2], line[3]);
+      context.stroke();
+    });
+
+    [[86, 450, 72], [439, 509, 94], [760, 422, 61], [551, 388, 46]].forEach(([x, y, radius]) => {
+      const stain = context.createRadialGradient(x, y, 1, x, y, radius);
+      stain.addColorStop(0, "rgba(4, 6, 5, 0.42)");
+      stain.addColorStop(1, "rgba(4, 6, 5, 0)");
+      context.fillStyle = stain;
+      context.fillRect(x - radius, y - radius / 2, radius * 2, radius);
+    });
+
+    context.strokeStyle = "rgba(5, 6, 5, 0.86)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(225, 358);
+    context.lineTo(218, 389);
+    context.lineTo(233, 402);
+    context.lineTo(206, 428);
+    context.lineTo(212, 454);
+    context.moveTo(218, 389);
+    context.lineTo(195, 398);
+    context.moveTo(665, 365);
+    context.lineTo(651, 388);
+    context.lineTo(667, 406);
+    context.lineTo(653, 430);
+    context.lineTo(671, 447);
+    context.stroke();
+  }
+
+  drawCornerShadows() {
+    const context = this.context;
+    [[0, 210, 230], [960, 210, 230]].forEach(([x, y, radius]) => {
+      const shadow = context.createRadialGradient(x, y, 3, x, y, radius);
+      shadow.addColorStop(0, "rgba(0, 0, 0, 0.76)");
+      shadow.addColorStop(0.46, "rgba(0, 0, 0, 0.36)");
+      shadow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      context.fillStyle = shadow;
+      context.fillRect(x === 0 ? 0 : 730, 0, 230, 430);
+    });
+  }
+
+  drawDust(time, delta) {
+    const context = this.context;
+    context.save();
+    this.dust.forEach((particle) => {
+      if (!this.reducedMotion) {
+        particle.y -= particle.speed * delta;
+        particle.x += Math.sin(time + particle.y * 0.025) * particle.drift * delta;
+        if (particle.y < 0) {
+          particle.y = this.canvas.height;
+          particle.x = Math.random() * this.canvas.width;
+        }
+        if (particle.x < 0) particle.x = this.canvas.width;
+        if (particle.x > this.canvas.width) particle.x = 0;
+      }
+
+      context.fillStyle = `rgba(197, 190, 170, ${particle.opacity})`;
+      context.beginPath();
+      context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+      context.fill();
+    });
+    context.restore();
+  }
+
+  drawVignette() {
+    const context = this.context;
+    const vignette = context.createRadialGradient(480, 270, 110, 480, 270, 570);
+    vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vignette.addColorStop(0.62, "rgba(0, 0, 0, 0.2)");
+    vignette.addColorStop(1, "rgba(0, 0, 0, 0.82)");
+    context.fillStyle = vignette;
+    context.fillRect(0, 0, this.canvas.width, this.canvas.height);
   }
 }

@@ -38,6 +38,14 @@ function showScreen(screenName) {
     const screen = document.getElementById(screenId);
     screen.hidden = screenId !== activeScreenId;
   });
+
+  if (window.silentRoomGame) {
+    if (screenName === "game") {
+      window.silentRoomGame.start();
+    } else {
+      window.silentRoomGame.stop();
+    }
+  }
 }
 
 // Start only after the HTML page and all scripts are ready.
