@@ -8,7 +8,8 @@ const GAME_MOVEMENT_KEYS = new Map([
   ["arrowleft", "left"],
   ["d", "right"],
   ["arrowright", "right"],
-  ["shift", "silent"]
+  ["shift", "silent"],
+  ["e", "interact"]
 ]);
 
 class Game {
@@ -30,6 +31,7 @@ class Game {
     );
     this.noiseSystem = new NoiseSystem();
     this.enemy = new EnemyAI(this.currentLevel.enemy);
+    this.hidingSystem = new HidingSystem(this.currentLevel.hidingPlaces);
     this.keys = new Set();
     this.movementIndicator = document.getElementById("movementIndicator");
     this.movementState = document.getElementById("movementState");
@@ -42,6 +44,12 @@ class Game {
     this.enemyFeedback = document.getElementById("enemyFeedback");
     this.enemyStatus = document.getElementById("enemyStatus");
     this.enemyWarning = document.getElementById("enemyWarning");
+    this.playerStatus = document.getElementById("playerStatus");
+    this.hidingState = document.getElementById("hidingState");
+    this.gameMessage = document.getElementById("gameMessage");
+    this.defaultGameMessage = this.gameMessage.textContent;
+    this.gameTime = 0;
+    this.gameMessageUntil = 0;
     this.lastMovementState = null;
     this.lastMovementMode = null;
     this.lastNoiseValue = null;
@@ -51,6 +59,7 @@ class Game {
     this.updateMovementMode(false);
     this.updateNoiseIndicator(this.noiseSystem.getSnapshot(this.player));
     this.updateEnemyIndicator();
+    this.updateHidingIndicator();
 
     this.animationFrame = null;
     this.isRunning = false;
@@ -117,6 +126,7 @@ class Game {
 
     const delta = Math.min((now - this.lastFrameTime) / 1000, 0.05);
     this.lastFrameTime = now;
+    this.gameTime += delta;
     const wasMoving = this.player.isMoving;
     const enemyWasMoving = this.enemy.isMoving;
     const enemyWasIn = this.enemy.state;
@@ -128,6 +138,7 @@ class Game {
       this.collisionSystem
     );
     this.updateEnemyIndicator();
+    this.updateGameMessage();
     if (
       !this.reducedMotion ||
       wasMoving ||
@@ -142,8 +153,15 @@ class Game {
   }
 
   updatePlayer(delta) {
-    const horizontal = Number(this.keys.has("right")) - Number(this.keys.has("left"));
-    const vertical = Number(this.keys.has("down")) - Number(this.keys.has("up"));
+    const hideResult = this.hidingSystem.update(delta, this.player, this.collisionSystem);
+    if (hideResult) {
+      this.handleHidingResult(hideResult);
+    }
+
+    const horizontal = this.player.isHidden ? 0 :
+      Number(this.keys.has("right")) - Number(this.keys.has("left"));
+    const vertical = this.player.isHidden ? 0 :
+      Number(this.keys.has("down")) - Number(this.keys.has("up"));
     this.player.update(
       horizontal,
       vertical,
@@ -155,7 +173,9 @@ class Game {
     this.noiseSystem.update(delta, this.player.isMoving, this.player.isSilent);
     this.updateMovementIndicator(this.player.isMoving);
     this.updateMovementMode(this.player.isSilent);
+    this.playerStatus.textContent = this.player.isHidden ? "HIDDEN" : "SAFE";
     this.updateNoiseIndicator(this.noiseSystem.getSnapshot(this.player));
+    this.updateHidingIndicator();
   }
 
   // Expose the current signal and a copy of the player's position to future systems.
@@ -178,7 +198,7 @@ class Game {
   }
 
   updateMovementMode(isSilent) {
-    const mode = isSilent ? "SILENT" : "WALKING";
+    const mode = this.player.isHidden ? "HIDDEN" : isSilent ? "SILENT" : "WALKING";
     if (this.lastMovementMode !== mode) {
       this.lastMovementMode = mode;
       this.movementMode.textContent = mode;
@@ -225,6 +245,66 @@ class Game {
     }
   }
 
+  updateHidingIndicator() {
+    const snapshot = this.hidingSystem.getSnapshot(this.player);
+    const hidden = String(snapshot.isHidden);
+    if (this.playerStatus.dataset.hidden !== hidden) {
+      this.playerStatus.dataset.hidden = hidden;
+      this.movementMode.dataset.hidden = hidden;
+    }
+
+    let text = "NOT HIDDEN";
+    if (snapshot.isHidden) {
+      text = `HIDDEN · ${Math.ceil(snapshot.remaining)}s`;
+    } else if (snapshot.cooldownRemaining > 0) {
+      text = `RECOVERING · ${Math.ceil(snapshot.cooldownRemaining)}s`;
+    } else if (snapshot.nearbyPlaceId) {
+      const place = this.hidingSystem.places.find((item) => item.id === snapshot.nearbyPlaceId);
+      text = `NEAR ${place.label}`;
+    }
+    if (this.lastHidingDisplay !== text) {
+      this.lastHidingDisplay = text;
+      this.hidingState.textContent = text;
+    }
+  }
+
+  toggleHiding() {
+    const result = this.hidingSystem.toggle(this.player, this.enemy, this.collisionSystem);
+    this.handleHidingResult(result);
+    if (result.success) {
+      this.keys.clear();
+      this.player.stop();
+      this.updateMovementIndicator(false);
+      this.noiseSystem.update(0, false, false);
+      this.updateMovementMode(false);
+      this.playerStatus.textContent = this.player.isHidden ? "HIDDEN" : "SAFE";
+      this.updateNoiseIndicator(this.noiseSystem.getSnapshot(this.player));
+      this.updateHidingIndicator();
+    }
+  }
+
+  handleHidingResult(result) {
+    const messages = {
+      entered: "YOU ARE HIDDEN. HOLD STILL.",
+      manual: "YOU LEFT YOUR HIDING PLACE.",
+      expired: "FORCED OUT OF HIDING — MOVE!",
+      cooldown: "THAT HIDING PLACE IS RECOVERING.",
+      "no-place": "NO HIDING PLACE NEARBY.",
+      "enemy-near": "TOO CLOSE TO THE ENEMY TO HIDE."
+    };
+    if (result && messages[result.reason]) {
+      this.gameMessage.textContent = messages[result.reason];
+      this.gameMessageUntil = this.gameTime + 2.8;
+    }
+  }
+
+  updateGameMessage() {
+    if (this.gameMessageUntil > 0 && this.gameTime >= this.gameMessageUntil) {
+      this.gameMessage.textContent = this.defaultGameMessage;
+      this.gameMessageUntil = 0;
+    }
+  }
+
   handleKeyDown(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || this.isInteractiveTarget(event.target)) {
       return;
@@ -232,6 +312,13 @@ class Game {
 
     const direction = GAME_MOVEMENT_KEYS.get(event.key.toLowerCase());
     if (direction) {
+      if (direction === "interact") {
+        event.preventDefault();
+        if (!event.repeat) {
+          this.toggleHiding();
+        }
+        return;
+      }
       if (direction !== "silent") {
         event.preventDefault();
       }

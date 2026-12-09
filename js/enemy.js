@@ -60,7 +60,7 @@ class EnemyAI {
   }
 
   canHear(noise) {
-    if (!noise.isMoving || noise.intensity <= 0) {
+    if (noise.isHidden || !noise.isMoving || noise.intensity <= 0) {
       return false;
     }
 
@@ -70,7 +70,8 @@ class EnemyAI {
   }
 
   canChase(noise) {
-    return noise.isMoving &&
+    return !noise.isHidden &&
+      noise.isMoving &&
       !noise.isSilent &&
       noise.intensity >= 0.65 &&
       noise.value >= this.chaseNoiseThreshold &&

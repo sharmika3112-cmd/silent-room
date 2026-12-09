@@ -57,9 +57,9 @@
         </div>
         <button class="menu-button back-button" type="button" data-screen-target="menu">Main Menu</button>
       </header>
-      <p class="game-message" role="status">Your nightmare begins...</p>
+      <p class="game-message" id="gameMessage" role="status">Your nightmare begins...</p>
       <div class="game-hud" role="group" aria-label="Player status and controls">
-        <p class="player-status"><span>STATUS</span><strong>SAFE</strong></p>
+        <p class="player-status"><span>STATUS</span><strong id="playerStatus">SAFE</strong></p>
         <div class="noise-meter" id="noiseMeter" data-level="quiet">
           <div class="noise-meter-labels">
             <span>NOISE</span>
@@ -80,11 +80,12 @@
           </div>
         </div>
         <p class="movement-mode">MODE <strong id="movementMode">WALKING</strong></p>
-        <p class="control-hint">WASD / ARROW KEYS MOVE · SHIFT TO MOVE SILENTLY</p>
+        <p class="control-hint">WASD / ARROWS MOVE · SHIFT SILENT · E HIDE / EXIT</p>
         <p class="movement-indicator" id="movementIndicator" aria-live="polite">
           <span class="movement-dot" aria-hidden="true"></span>
           <span id="movementState">STILL</span>
         </p>
+        <p class="hiding-indicator">COVER <strong id="hidingState">NOT HIDDEN</strong></p>
         <div
           class="enemy-feedback"
           id="enemyFeedback"
@@ -100,7 +101,7 @@
         </div>
       </div>
       <div class="canvas-frame">
-        <canvas id="gameCanvas" width="960" height="540" tabindex="0" aria-label="SILENT ROOM game area. Use W A S D or arrow keys to move, or hold Shift to move silently.">
+        <canvas id="gameCanvas" width="960" height="540" tabindex="0" aria-label="SILENT ROOM game area. Use W A S D or arrow keys to move, Shift to move silently, and E near cover to hide or exit.">
           Your browser does not support HTML5 Canvas.
         </canvas>
       </div>
@@ -113,6 +114,7 @@
   <script src="js/collision.js"></script>
   <script src="js/noise-system.js"></script>
   <script src="js/enemy.js"></script>
+  <script src="js/hiding-system.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
 </body>

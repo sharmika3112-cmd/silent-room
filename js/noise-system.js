@@ -43,6 +43,7 @@ class NoiseSystem {
       intensity: this.intensity,
       isMoving: this.isMoving,
       isSilent: this.isSilent,
+      isHidden: player.isHidden,
       position: { x: player.x, y: player.y }
     };
   }

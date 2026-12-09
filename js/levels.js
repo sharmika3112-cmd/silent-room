@@ -65,6 +65,28 @@ const levels = [
       searchDuration: 2.6,
       maxInvestigateDuration: 10,
       catchRange: 24
-    }
+    },
+    hidingPlaces: [
+      {
+        id: "dresser-cupboard",
+        label: "CUPBOARD",
+        x: 276,
+        y: 410,
+        interactionRange: 58,
+        safeDistance: 100,
+        maxDuration: 6,
+        cooldown: 12
+      },
+      {
+        id: "broken-table",
+        label: "UNDER TABLE",
+        x: 744,
+        y: 497,
+        interactionRange: 64,
+        safeDistance: 100,
+        maxDuration: 6,
+        cooldown: 12
+      }
+    ]
   }
 ];

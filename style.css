@@ -348,6 +348,22 @@ body {
   letter-spacing: 0.14em;
 }
 
+.hiding-indicator {
+  color: #827d73;
+}
+
+.hiding-indicator strong {
+  margin-left: 0.35rem;
+  color: #aab69d;
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+}
+
+.player-status strong[data-hidden="true"],
+.movement-mode strong[data-hidden="true"] {
+  color: #91a9a0;
+}
+
 .control-hint {
   flex: 0 1 290px;
   color: #918a80;
@@ -445,8 +461,8 @@ body {
 
 .canvas-frame {
   justify-self: center;
-  width: min(100%, calc((100svh - 240px) * 16 / 9));
-  max-height: calc(100svh - 240px);
+  width: min(100%, calc((100svh - 270px) * 16 / 9));
+  max-height: calc(100svh - 270px);
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 0;

@@ -12,6 +12,7 @@ class Player {
     this.walkBlend = 0;
     this.isMoving = false;
     this.isSilent = false;
+    this.isHidden = false;
   }
 
   update(inputX, inputY, delta, collisionSystem, reducedMotion, silentMode) {
@@ -62,6 +63,10 @@ class Player {
   }
 
   draw(context, reducedMotion, noiseIntensity, time) {
+    if (this.isHidden) {
+      return;
+    }
+
     const bob = !reducedMotion ? Math.sin(this.walkCycle * 2) * 1.2 * this.walkBlend : 0;
     const stride = !reducedMotion ? Math.sin(this.walkCycle) * 2.5 * this.walkBlend : 0;
 
