@@ -32,6 +32,7 @@ class Game {
     this.noiseSystem = new NoiseSystem();
     this.enemy = new EnemyAI(this.currentLevel.enemy);
     this.hidingSystem = new HidingSystem(this.currentLevel.hidingPlaces);
+    this.scoreSystem = new ScoreSystem();
     this.keys = new Set();
     this.movementIndicator = document.getElementById("movementIndicator");
     this.movementState = document.getElementById("movementState");
@@ -47,19 +48,28 @@ class Game {
     this.playerStatus = document.getElementById("playerStatus");
     this.hidingState = document.getElementById("hidingState");
     this.gameMessage = document.getElementById("gameMessage");
+    this.currentLevelLabel = document.getElementById("currentLevelLabel");
+    this.survivalTimer = document.getElementById("survivalTimer");
+    this.scoreValue = document.getElementById("scoreValue");
     this.defaultGameMessage = this.gameMessage.textContent;
     this.gameTime = 0;
     this.gameMessageUntil = 0;
+    this.currentLevelLabel.textContent =
+      `${String(this.currentLevel.id).padStart(2, "0")} · ${this.currentLevel.name.toUpperCase()}`;
     this.lastMovementState = null;
     this.lastMovementMode = null;
     this.lastNoiseValue = null;
     this.lastNoiseLabel = null;
     this.lastEnemyDisplay = null;
+    this.lastSurvivalTime = null;
+    this.lastScoreValue = null;
+    this.handleDetection = this.handleDetection.bind(this);
     this.updateMovementIndicator(false);
     this.updateMovementMode(false);
     this.updateNoiseIndicator(this.noiseSystem.getSnapshot(this.player));
     this.updateEnemyIndicator();
     this.updateHidingIndicator();
+    this.updateScoreHud();
 
     this.animationFrame = null;
     this.isRunning = false;
@@ -96,6 +106,7 @@ class Game {
     this.lastFrameTime = now;
     document.addEventListener("keydown", this.handleKeyDown);
     document.addEventListener("keyup", this.handleKeyUp);
+    document.addEventListener("silentroom:detection", this.handleDetection);
     window.addEventListener("blur", this.handleWindowBlur);
     this.canvas.focus({ preventScroll: true });
     this.render(now, 0);
@@ -106,6 +117,7 @@ class Game {
     this.isRunning = false;
     document.removeEventListener("keydown", this.handleKeyDown);
     document.removeEventListener("keyup", this.handleKeyUp);
+    document.removeEventListener("silentroom:detection", this.handleDetection);
     window.removeEventListener("blur", this.handleWindowBlur);
     this.keys.clear();
     this.player.stop();
@@ -137,6 +149,8 @@ class Game {
       this.player,
       this.collisionSystem
     );
+    this.scoreSystem.update(delta, this.player.isMoving && this.player.isSilent);
+    this.updateScoreHud();
     this.updateEnemyIndicator();
     this.updateGameMessage();
     if (
@@ -229,9 +243,9 @@ class Game {
     const state = this.enemy.state;
     const caught = this.enemy.isCatchWarningActive();
     const labels = {
-      PATROL: ["PATROLLING", "UNALERTED"],
-      INVESTIGATE: ["INVESTIGATING", "IT HEARD A SOUND"],
-      CHASE: ["CHASING", "DANGER — THE ENEMY IS CLOSE"]
+      PATROL: ["PATROL", "UNALERTED"],
+      INVESTIGATE: ["INVESTIGATE", "IT HEARD A SOUND"],
+      CHASE: ["CHASE", "DANGER — THE ENEMY IS CLOSE"]
     };
     const status = labels[state];
     const warning = caught ? "IT CAUGHT YOU — RUN" : status[1];
@@ -243,6 +257,43 @@ class Game {
       this.enemyStatus.textContent = status[0];
       this.enemyWarning.textContent = warning;
     }
+  }
+
+  updateScoreHud() {
+    const snapshot = this.scoreSystem.getSnapshot();
+    const totalSeconds = Math.floor(snapshot.elapsed);
+    const seconds = String(totalSeconds % 60).padStart(2, "0");
+    const totalMinutes = Math.floor(totalSeconds / 60);
+    const minutes = String(totalMinutes % 60).padStart(2, "0");
+    const hours = Math.floor(totalMinutes / 60);
+    const time = hours > 0 ?
+      `${String(hours).padStart(2, "0")}:${minutes}:${seconds}` :
+      `${minutes}:${seconds}`;
+    const score = String(Math.floor(snapshot.score));
+
+    if (this.lastSurvivalTime !== time) {
+      this.lastSurvivalTime = time;
+      this.survivalTimer.textContent = time;
+    }
+    if (this.lastScoreValue !== score) {
+      this.lastScoreValue = score;
+      this.scoreValue.textContent = score;
+    }
+  }
+
+  handleDetection(event) {
+    const type = event.detail.type;
+    if (type !== "heard" && type !== "chase" && type !== "caught") {
+      return;
+    }
+
+    this.scoreSystem.applyDetectionPenalty();
+    this.updateScoreHud();
+    const warning = type === "chase" ?
+      "DANGER — CHASE STARTED" :
+      `DETECTED — SCORE -${this.scoreSystem.detectionPenalty}`;
+    this.gameMessage.textContent = warning;
+    this.gameMessageUntil = this.gameTime + 2.8;
   }
 
   updateHidingIndicator() {

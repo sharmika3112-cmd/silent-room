@@ -198,7 +198,7 @@ body {
 
 .game-screen {
   display: grid;
-  grid-template-rows: auto auto auto auto;
+  grid-template-rows: auto auto auto auto auto;
   gap: 0.7rem;
   width: min(92vw, 1200px);
   padding: 1.2rem 0;
@@ -232,6 +232,63 @@ body {
   font-style: italic;
   letter-spacing: 0.08em;
   text-align: center;
+}
+
+.run-stats {
+  display: grid;
+  align-self: start;
+  align-content: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem 1rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid rgba(139, 132, 117, 0.2);
+  color: #b8afa0;
+  background: rgba(8, 9, 9, 0.58);
+  font-family: Arial, sans-serif;
+  font-size: 0.68rem;
+}
+
+.run-stat {
+  display: grid;
+  gap: 0.22rem;
+  min-width: 0;
+}
+
+.run-stats p {
+  margin: 0;
+}
+
+.run-stat span,
+.run-objective span {
+  color: #827d73;
+  font-size: 0.59rem;
+  letter-spacing: 0.14em;
+}
+
+.run-stat strong,
+.run-objective strong {
+  color: #ded5c7;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+#currentLevelLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.run-objective {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  gap: 0.65rem;
+}
+
+.run-objective strong {
+  color: #aaa295;
+  font-weight: 400;
 }
 
 .game-hud {
@@ -461,8 +518,8 @@ body {
 
 .canvas-frame {
   justify-self: center;
-  width: min(100%, calc((100svh - 270px) * 16 / 9));
-  max-height: calc(100svh - 270px);
+  width: min(100%, calc((100svh - 330px) * 16 / 9));
+  max-height: calc(100svh - 330px);
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 0;
@@ -553,6 +610,36 @@ body {
   }
 }
 
+@media (max-width: 700px) {
+  .run-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .run-objective {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .run-objective strong {
+    line-height: 1.45;
+  }
+
+  .noise-meter {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .control-hint {
+    flex: 1 1 100%;
+    text-align: left;
+  }
+
+  .enemy-feedback {
+    flex-basis: 100%;
+  }
+}
+
 @media (max-height: 620px) {
   .menu-content {
     padding: 1rem;
@@ -570,6 +657,91 @@ body {
     min-height: 42px;
     padding-top: 0.6rem;
     padding-bottom: 0.6rem;
+  }
+}
+
+@media (max-width: 700px) and (max-height: 620px) {
+  .game-screen {
+    gap: 0.35rem;
+    padding: 0.45rem 0;
+  }
+
+  .game-header {
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .game-header .eyebrow {
+    margin-bottom: 0.15rem;
+    font-size: 0.52rem;
+    letter-spacing: 0.16em;
+  }
+
+  .game-header h2 {
+    font-size: 1.05rem;
+    letter-spacing: 0.1em;
+  }
+
+  .game-header .back-button {
+    min-height: 34px;
+    padding: 0.4rem 0.55rem;
+    font-size: 0.62rem;
+  }
+
+  .run-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem 0.4rem;
+    padding: 0.4rem 0.5rem;
+  }
+
+  .run-stat {
+    gap: 0.1rem;
+  }
+
+  .run-stat strong {
+    font-size: 0.6rem;
+    letter-spacing: 0;
+  }
+
+  .run-stat:first-child strong {
+    overflow-wrap: anywhere;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .run-objective {
+    align-items: baseline;
+    flex-direction: row;
+    gap: 0.45rem;
+  }
+
+  .run-objective strong {
+    font-size: 0.62rem;
+    line-height: 1.25;
+  }
+
+  .game-hud {
+    gap: 0.25rem 0.5rem;
+    font-size: 0.58rem;
+  }
+
+  .noise-meter {
+    min-width: 0;
+  }
+
+  .control-hint {
+    font-size: 0.55rem;
+  }
+
+  .enemy-feedback {
+    min-height: 24px;
+    gap: 0.35rem;
+    padding: 0.25rem 0.4rem;
+    font-size: 0.55rem;
+  }
+
+  .enemy-feedback strong {
+    font-size: 0.58rem;
   }
 }
 

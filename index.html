@@ -58,6 +58,24 @@
         <button class="menu-button back-button" type="button" data-screen-target="menu">Main Menu</button>
       </header>
       <p class="game-message" id="gameMessage" role="status">Your nightmare begins...</p>
+      <div class="run-stats" role="group" aria-label="Run progress">
+        <p class="run-stat">
+          <span>LEVEL</span>
+          <strong id="currentLevelLabel">01 · THE SILENT ROOM</strong>
+        </p>
+        <p class="run-stat">
+          <span>SURVIVAL TIME</span>
+          <strong id="survivalTimer">00:00</strong>
+        </p>
+        <p class="run-stat">
+          <span>SCORE</span>
+          <strong id="scoreValue">0</strong>
+        </p>
+        <p class="run-objective">
+          <span>OBJECTIVE</span>
+          <strong id="objectiveText">Survive (+10/sec); silent movement adds +5/sec; detection costs 100 points.</strong>
+        </p>
+      </div>
       <div class="game-hud" role="group" aria-label="Player status and controls">
         <p class="player-status"><span>STATUS</span><strong id="playerStatus">SAFE</strong></p>
         <div class="noise-meter" id="noiseMeter" data-level="quiet">
@@ -115,6 +133,7 @@
   <script src="js/noise-system.js"></script>
   <script src="js/enemy.js"></script>
   <script src="js/hiding-system.js"></script>
+  <script src="js/score-system.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
 </body>
