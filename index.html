@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Survive five silent rooms in this atmospheric 2D canvas horror game.">
+  <meta name="theme-color" content="#080909">
   <title>SILENT ROOM</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -140,7 +142,7 @@
           </div>
         </div>
         <p class="movement-mode">MODE <strong id="movementMode">WALKING</strong></p>
-        <p class="control-hint">WASD / ARROWS MOVE · SHIFT SILENT · E HIDE / EXIT</p>
+        <p class="control-hint">WASD / ARROWS MOVE · SHIFT SILENT · E HIDE / LEAVE COVER</p>
         <p class="movement-indicator" id="movementIndicator" aria-live="polite">
           <span class="movement-dot" aria-hidden="true"></span>
           <span id="movementState">STILL</span>
@@ -164,7 +166,13 @@
         </div>
       </div>
       <div class="canvas-frame">
-        <canvas id="gameCanvas" width="960" height="540" tabindex="0" aria-label="SILENT ROOM game area. Use W A S D or arrow keys to move, Shift to move silently, and E near cover to hide or exit.">
+        <canvas
+          id="gameCanvas"
+          width="960"
+          height="540"
+          tabindex="0"
+          aria-label="SILENT ROOM game area. Use W A S D or arrow keys to move, Shift to move silently, E near cover to hide or leave cover, and reach the marked exit to complete the room."
+        >
           Your browser does not support HTML5 Canvas.
         </canvas>
       </div>
