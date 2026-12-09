@@ -32,8 +32,7 @@ class Game {
     );
     this.shiftingWallStates = this.createShiftingWallStates();
     this.noiseSystem = new NoiseSystem();
-    this.enemies = (this.currentLevel.enemies || [this.currentLevel.enemy])
-      .map((config) => new EnemyAI(config));
+    this.enemies = this.createEnemies();
     this.enemy = this.enemies[0];
     this.hidingSystem = new HidingSystem(this.currentLevel.hidingPlaces);
     this.scoreSystem = new ScoreSystem();
@@ -145,8 +144,7 @@ class Game {
     );
     this.shiftingWallStates = this.createShiftingWallStates();
     this.noiseSystem = new NoiseSystem();
-    this.enemies = (this.currentLevel.enemies || [this.currentLevel.enemy])
-      .map((config) => new EnemyAI(config));
+    this.enemies = this.createEnemies();
     this.enemy = this.enemies[0];
     this.hidingSystem = new HidingSystem(this.currentLevel.hidingPlaces);
     this.scoreSystem = new ScoreSystem();
@@ -384,6 +382,21 @@ class Game {
 
   getLevelTimeLimit() {
     return Number.isFinite(this.currentLevel.timeLimit) ? this.currentLevel.timeLimit : null;
+  }
+
+  createEnemies() {
+    const difficulty = this.currentLevel.difficulty || {};
+    const speedMultiplier = difficulty.enemySpeedMultiplier || 1;
+    const hearingRangeMultiplier = difficulty.hearingRangeMultiplier || 1;
+    const configs = this.currentLevel.enemies || [this.currentLevel.enemy];
+    return configs.map((config) => new EnemyAI({
+      ...config,
+      patrolSpeed: config.patrolSpeed * speedMultiplier,
+      investigateSpeed: config.investigateSpeed * speedMultiplier,
+      chaseSpeed: config.chaseSpeed * speedMultiplier,
+      hearingRange: config.hearingRange * hearingRangeMultiplier,
+      silentHearingRange: config.silentHearingRange * hearingRangeMultiplier
+    }));
   }
 
   createDust() {

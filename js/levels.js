@@ -34,6 +34,7 @@ const levels = [
   {
     id: 1,
     name: "The Silent Beginning",
+    difficulty: { enemySpeedMultiplier: 1, hearingRangeMultiplier: 1 },
     width: 960,
     height: 540,
     playerSpawn: { x: 480, y: 460 },
@@ -102,6 +103,7 @@ const levels = [
   {
     id: 2,
     name: "Shifting Walls",
+    difficulty: { enemySpeedMultiplier: 1.03, hearingRangeMultiplier: 1.02 },
     width: 1120,
     height: 630,
     playerSpawn: { x: 560, y: 520 },
@@ -201,6 +203,7 @@ const levels = [
   {
     id: 3,
     name: "The Watcher",
+    difficulty: { enemySpeedMultiplier: 1.06, hearingRangeMultiplier: 1.04 },
     width: 1120,
     height: 630,
     playerSpawn: { x: 560, y: 520 },
@@ -273,6 +276,7 @@ const levels = [
   {
     id: 4,
     name: "Echoes of Fear",
+    difficulty: { enemySpeedMultiplier: 1.1, hearingRangeMultiplier: 1.06 },
     width: 1120,
     height: 630,
     playerSpawn: { x: 560, y: 520 },
@@ -361,6 +365,7 @@ const levels = [
   {
     id: 5,
     name: "The Final Silence",
+    difficulty: { enemySpeedMultiplier: 1.14, hearingRangeMultiplier: 1.08 },
     width: 1120,
     height: 630,
     playerSpawn: { x: 500, y: 520 },
