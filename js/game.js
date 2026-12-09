@@ -34,6 +34,7 @@ class Game {
     this.noiseSystem = new NoiseSystem();
     this.enemies = this.createEnemies();
     this.enemy = this.enemies[0];
+    this.audioSystem = new AudioSystem();
     this.hidingSystem = new HidingSystem(this.currentLevel.hidingPlaces);
     this.scoreSystem = new ScoreSystem();
     this.keys = new Set();
@@ -64,10 +65,12 @@ class Game {
     this.completedSurvivalTime = document.getElementById("completedSurvivalTime");
     this.completedScore = document.getElementById("completedScore");
     this.nextLevelButton = document.getElementById("nextLevelButton");
+    this.audioToggleButton = document.getElementById("audioToggleButton");
     this.defaultGameMessage = this.currentLevel.tutorial;
     this.gameMessage.textContent = this.defaultGameMessage;
     this.objectiveText.textContent = this.currentLevel.objective;
     this.gameTime = 0;
+    this.nextFootstepAt = 0;
     this.gameMessageUntil = 0;
     this.runCaught = false;
     this.runExpired = false;
@@ -87,6 +90,9 @@ class Game {
     this.lastSurvivalTime = null;
     this.lastScoreValue = null;
     this.handleDetection = this.handleDetection.bind(this);
+    this.handleAudioToggle = this.handleAudioToggle.bind(this);
+    this.audioToggleButton.addEventListener("click", this.handleAudioToggle);
+    this.updateAudioToggle();
     this.updateMovementIndicator(false);
     this.updateMovementMode(false);
     this.updateNoiseIndicator(this.noiseSystem.getSnapshot(this.player));
@@ -123,6 +129,7 @@ class Game {
     }
 
     this.isRunning = true;
+    this.startAudio();
     const now = performance.now();
     this.startTime = now;
     this.lastFrameTime = now;
@@ -149,6 +156,7 @@ class Game {
     this.hidingSystem = new HidingSystem(this.currentLevel.hidingPlaces);
     this.scoreSystem = new ScoreSystem();
     this.gameTime = 0;
+    this.nextFootstepAt = 0;
     this.gameMessageUntil = 0;
     this.runCaught = false;
     this.runExpired = false;
@@ -188,6 +196,7 @@ class Game {
     document.removeEventListener("silentroom:detection", this.handleDetection);
     window.removeEventListener("blur", this.handleWindowBlur);
     this.keys.clear();
+    this.audioSystem.stop();
     this.player.stop();
     this.updateMovementIndicator(false);
     this.noiseSystem.update(0, false, false);
@@ -270,6 +279,10 @@ class Game {
     const surface = this.getFloorSurfaceAt(this.player.x, this.player.y);
     const noiseMultiplier = surface ? surface.noiseMultiplier : 1;
     this.noiseSystem.update(delta, this.player.isMoving, this.player.isSilent, noiseMultiplier);
+    if (this.player.isMoving && this.gameTime >= this.nextFootstepAt) {
+      this.audioSystem.playFootstep(this.player.isSilent);
+      this.nextFootstepAt = this.gameTime + (this.player.isSilent ? 0.52 : 0.34);
+    }
     const surfaceLabel = surface ? surface.label : null;
     if (this.lastFloorSurface !== surfaceLabel) {
       this.lastFloorSurface = surfaceLabel;
@@ -557,6 +570,7 @@ class Game {
       this.runCaught = true;
     }
 
+    this.audioSystem.playAlert(type === "chase" || type === "sighted" || type === "caught");
     this.scoreSystem.applyDetectionPenalty();
     this.updateScoreHud();
     const warning = type === "sighted" ?
@@ -673,8 +687,39 @@ class Game {
     }
   }
 
+  startAudio() {
+    this.audioSystem.start().catch((error) => {
+      this.audioToggleButton.disabled = true;
+      this.audioToggleButton.textContent = "AUDIO UNAVAILABLE";
+      this.audioToggleButton.setAttribute("aria-label", "Audio unavailable");
+      this.audioToggleButton.dataset.state = "unavailable";
+      console.error("SILENT ROOM audio could not start:", error);
+    });
+  }
+
+  handleAudioToggle() {
+    const enabled = !this.audioSystem.enabled;
+    this.audioSystem.setEnabled(enabled);
+    this.updateAudioToggle();
+    if (enabled && this.isRunning) {
+      this.startAudio();
+    }
+  }
+
+  updateAudioToggle() {
+    this.audioToggleButton.textContent = this.audioSystem.enabled ? "SOUND ON" : "SOUND OFF";
+    this.audioToggleButton.setAttribute("aria-pressed", String(this.audioSystem.enabled));
+    this.audioToggleButton.setAttribute(
+      "aria-label",
+      this.audioSystem.enabled ? "Mute audio" : "Unmute audio"
+    );
+    delete this.audioToggleButton.dataset.state;
+  }
+
   handleKeyDown(event) {
-    if (event.altKey || event.ctrlKey || event.metaKey || this.isInteractiveTarget(event.target)) {
+    const interactive = this.isInteractiveTarget(event.target) &&
+      event.target !== this.audioToggleButton;
+    if (event.altKey || event.ctrlKey || event.metaKey || interactive) {
       return;
     }
 

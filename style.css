@@ -259,9 +259,11 @@ body {
 
 .game-screen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto auto auto auto;
   gap: 0.7rem;
   width: min(92vw, 1200px);
+  min-width: 0;
   padding: 1.2rem 0;
 }
 
@@ -270,6 +272,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  min-width: 0;
 }
 
 .game-header .eyebrow {
@@ -285,6 +288,25 @@ body {
   flex: 0 0 auto;
   min-width: 0;
   margin: 0;
+}
+
+.game-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.sound-toggle {
+  min-width: 0;
+  border-color: rgba(165, 146, 111, 0.5);
+  color: #c9b68f;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+}
+
+.sound-toggle[aria-pressed="false"] {
+  color: #89847a;
 }
 
 .game-message {
@@ -686,12 +708,36 @@ body {
   }
 
   .game-header {
-    align-items: flex-start;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .game-header h2 {
+    font-size: clamp(1.05rem, 4.4vw, 1.3rem);
+    letter-spacing: 0.12em;
+  }
+
+  .game-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .game-actions .sound-toggle {
+    min-width: 0;
   }
 
   .game-header .back-button {
-    padding: 0.65rem 0.8rem;
-    font-size: 0.72rem;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.62rem;
+  }
+
+  .game-actions {
+    gap: 0.3rem;
+  }
+
+  .sound-toggle {
+    padding: 0.6rem 0.55rem;
+    font-size: 0.62rem;
   }
 }
 
@@ -771,6 +817,16 @@ body {
     min-height: 34px;
     padding: 0.4rem 0.55rem;
     font-size: 0.62rem;
+  }
+
+  .game-actions {
+    gap: 0.25rem;
+  }
+
+  .sound-toggle {
+    min-height: 34px;
+    padding: 0.4rem 0.45rem;
+    font-size: 0.55rem;
   }
 
   .run-stats {

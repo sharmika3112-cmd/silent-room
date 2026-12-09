@@ -55,7 +55,18 @@
           <p class="eyebrow">THE DARK IS LISTENING</p>
           <h2 id="gameTitle">SILENT ROOM</h2>
         </div>
-        <button class="menu-button back-button" type="button" data-screen-target="menu">Main Menu</button>
+        <div class="game-actions">
+          <button
+            class="menu-button sound-toggle"
+            id="audioToggleButton"
+            type="button"
+            aria-label="Mute audio"
+            aria-pressed="true"
+          >
+            SOUND ON
+          </button>
+          <button class="menu-button back-button" type="button" data-screen-target="menu">Main Menu</button>
+        </div>
       </header>
       <p class="game-message" id="gameMessage" role="status">
         WASD / ARROWS MOVE · WALKING RAISES NOISE · SHIFT IS QUIETER · E HIDES
@@ -172,6 +183,7 @@
   <script src="js/enemy.js"></script>
   <script src="js/hiding-system.js"></script>
   <script src="js/score-system.js"></script>
+  <script src="js/audio-system.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
 </body>
