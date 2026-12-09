@@ -24,7 +24,7 @@ const obstacleLayouts = {
   ],
   finalSilence: [
     { id: "crate-e", type: "crate", x: 180, y: 480, width: 60, height: 38 },
-    { id: "wall-e", type: "low-wall", x: 350, y: 470, width: 96, height: 50 },
+    { id: "wall-e", type: "low-wall", x: 350, y: 520, width: 96, height: 50 },
     { id: "table-e", type: "broken-table", x: 575, y: 482, width: 108, height: 30 },
     { id: "debris-e", type: "debris", x: 790, y: 498, width: 54, height: 18 }
   ]
@@ -352,6 +352,140 @@ const levels = [
         silentHearingThreshold: 8,
         chaseNoiseThreshold: 25,
         chaseRange: 270,
+        searchDuration: 2.4,
+        maxInvestigateDuration: 12,
+        catchRange: 25
+      }
+    ]
+  },
+  {
+    id: 5,
+    name: "The Final Silence",
+    width: 1120,
+    height: 630,
+    playerSpawn: { x: 500, y: 520 },
+    objective: "Reach the final exit before the countdown ends.",
+    tutorial: "THREE ECHOES LISTEN · SHIFTING WALLS CHANGE THE ROUTE · ONE LOCKER",
+    timeLimit: 180,
+    exit: {
+      x: 1066,
+      y: 520,
+      width: 52,
+      height: 86,
+      triggerRadius: 44
+    },
+    collision: {
+      bounds: {
+        left: 24,
+        top: 420,
+        right: 1096,
+        bottom: 626
+      },
+      obstacles: obstacleLayouts.finalSilence.concat([
+        { id: "shift-wall-east-e", type: "low-wall", x: 770, y: 520, width: 100, height: 44 },
+        { id: "locker-final", type: "cabinet", x: 176, y: 478, width: 54, height: 66 }
+      ])
+    },
+    shiftingWalls: [
+      {
+        obstacleId: "wall-e",
+        interval: 7,
+        positions: [
+          { x: 350, y: 520 },
+          { x: 350, y: 560 }
+        ]
+      },
+      {
+        obstacleId: "shift-wall-east-e",
+        interval: 10,
+        positions: [
+          { x: 770, y: 520 },
+          { x: 770, y: 562 }
+        ]
+      }
+    ],
+    floorSurfaces: [
+      { id: "stone", label: "STONE", x: 24, y: 420, width: 190, height: 206, noiseMultiplier: 1, noisy: false },
+      { id: "gravel", label: "GRAVEL", x: 214, y: 420, width: 220, height: 206, noiseMultiplier: 1.6, noisy: true },
+      { id: "broken-glass", label: "BROKEN GLASS", x: 434, y: 420, width: 238, height: 206, noiseMultiplier: 2.5, noisy: true },
+      { id: "metal", label: "RUSTED METAL", x: 672, y: 420, width: 220, height: 206, noiseMultiplier: 2, noisy: true },
+      { id: "stone-east", label: "STONE", x: 892, y: 420, width: 204, height: 206, noiseMultiplier: 1, noisy: false }
+    ],
+    hidingPlaces: [
+      {
+        id: "final-locker",
+        label: "LOCKER",
+        x: 200,
+        y: 540,
+        interactionRange: 58,
+        safeDistance: 170,
+        maxDuration: 3,
+        cooldown: 24,
+        visual: { width: 52, height: 66 }
+      }
+    ],
+    enemies: [
+      {
+        spawn: { x: 330, y: 474 },
+        patrolPoints: [
+          { x: 100, y: 474 },
+          { x: 440, y: 474 }
+        ],
+        width: 30,
+        height: 52,
+        patrolSpeed: 48,
+        investigateSpeed: 76,
+        chaseSpeed: 130,
+        hearingRange: 410,
+        silentHearingRange: 90,
+        hearingThreshold: 4,
+        silentHearingThreshold: 9,
+        chaseNoiseThreshold: 25,
+        chaseRange: 250,
+        searchDuration: 2.5,
+        maxInvestigateDuration: 12,
+        catchRange: 24
+      },
+      {
+        spawn: { x: 700, y: 474 },
+        patrolPoints: [
+          { x: 590, y: 474 },
+          { x: 830, y: 474 }
+        ],
+        width: 32,
+        height: 54,
+        patrolSpeed: 50,
+        investigateSpeed: 78,
+        chaseSpeed: 132,
+        hearingRange: 440,
+        silentHearingRange: 105,
+        hearingThreshold: 4,
+        silentHearingThreshold: 9,
+        chaseNoiseThreshold: 25,
+        chaseRange: 270,
+        sightRange: 240,
+        sightHalfAngle: 0.58,
+        searchDuration: 2.4,
+        maxInvestigateDuration: 12,
+        catchRange: 25
+      },
+      {
+        spawn: { x: 1030, y: 474 },
+        patrolPoints: [
+          { x: 850, y: 474 },
+          { x: 1070, y: 474 }
+        ],
+        width: 32,
+        height: 54,
+        patrolSpeed: 52,
+        investigateSpeed: 80,
+        chaseSpeed: 136,
+        hearingRange: 440,
+        silentHearingRange: 105,
+        hearingThreshold: 4,
+        silentHearingThreshold: 9,
+        chaseNoiseThreshold: 25,
+        chaseRange: 280,
         searchDuration: 2.4,
         maxInvestigateDuration: 12,
         catchRange: 25
