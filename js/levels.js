@@ -13,7 +13,7 @@ const obstacleLayouts = {
   ],
   watcher: [
     { id: "dresser-c", type: "cabinet", x: 130, y: 242, width: 190, height: 123 },
-    { id: "shelf-c", type: "low-wall", x: 400, y: 472, width: 112, height: 44 },
+    { id: "shelf-c", type: "low-wall", x: 400, y: 520, width: 112, height: 44 },
     { id: "crate-c", type: "crate", x: 735, y: 481, width: 54, height: 35 }
   ],
   echoesOfFear: [
@@ -195,6 +195,78 @@ const levels = [
       chaseRange: 270,
       searchDuration: 2.4,
       maxInvestigateDuration: 11,
+      catchRange: 25
+    }
+  },
+  {
+    id: 3,
+    name: "The Watcher",
+    width: 1120,
+    height: 630,
+    playerSpawn: { x: 560, y: 520 },
+    objective: "Reach either exit without being seen.",
+    tutorial: "BREAK THE WATCHER'S LINE OF SIGHT · E HIDES · SHIFT IS QUIETER",
+    exits: [
+      { id: "west-exit", x: 54, y: 520, width: 52, height: 86, triggerRadius: 44 },
+      { id: "east-exit", x: 1066, y: 520, width: 52, height: 86, triggerRadius: 44 }
+    ],
+    collision: {
+      bounds: {
+        left: 24,
+        top: 420,
+        right: 1096,
+        bottom: 626
+      },
+      obstacles: obstacleLayouts.watcher.concat([
+        { id: "locker-west-c", type: "cabinet", x: 176, y: 478, width: 54, height: 66 },
+        { id: "locker-east-c", type: "cabinet", x: 948, y: 478, width: 54, height: 66 }
+      ])
+    },
+    hidingPlaces: [
+      {
+        id: "west-locker-c",
+        label: "LOCKER",
+        x: 200,
+        y: 540,
+        interactionRange: 58,
+        safeDistance: 135,
+        maxDuration: 6,
+        cooldown: 12,
+        visual: { width: 52, height: 66 }
+      },
+      {
+        id: "east-locker-c",
+        label: "LOCKER",
+        x: 974,
+        y: 540,
+        interactionRange: 58,
+        safeDistance: 135,
+        maxDuration: 6,
+        cooldown: 12,
+        visual: { width: 52, height: 66 }
+      }
+    ],
+    enemy: {
+      spawn: { x: 960, y: 474 },
+      patrolPoints: [
+        { x: 350, y: 474 },
+        { x: 960, y: 474 }
+      ],
+      width: 32,
+      height: 54,
+      patrolSpeed: 48,
+      investigateSpeed: 74,
+      chaseSpeed: 124,
+      hearingRange: 480,
+      silentHearingRange: 125,
+      hearingThreshold: 5,
+      silentHearingThreshold: 10,
+      chaseNoiseThreshold: 27,
+      chaseRange: 280,
+      sightRange: 300,
+      sightHalfAngle: 0.62,
+      searchDuration: 2.8,
+      maxInvestigateDuration: 12,
       catchRange: 25
     }
   }

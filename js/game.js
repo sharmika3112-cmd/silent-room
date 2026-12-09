@@ -522,7 +522,7 @@ class Game {
     }
 
     const type = event.detail.type;
-    if (type !== "heard" && type !== "chase" && type !== "caught") {
+    if (type !== "heard" && type !== "chase" && type !== "sighted" && type !== "caught") {
       return;
     }
 
@@ -532,7 +532,9 @@ class Game {
 
     this.scoreSystem.applyDetectionPenalty();
     this.updateScoreHud();
-    const warning = type === "chase" ?
+    const warning = type === "sighted" ?
+      "SPOTTED — BREAK LINE OF SIGHT!" :
+      type === "chase" ?
       "DANGER — CHASE STARTED" :
       type === "caught" ?
         "YOU WERE CAUGHT. RETURN TO THE MENU TO TRY AGAIN." :
@@ -680,6 +682,7 @@ class Game {
   render(now, delta = 0) {
     const time = (now - this.startTime) / 1000;
     this.drawRoom(time);
+    this.drawEnemyVision();
     if (this.enemy.y < this.player.y) {
       this.enemy.draw(this.context, this.reducedMotion, time);
       this.player.draw(this.context, this.reducedMotion, this.noiseSystem.intensity, time);
@@ -697,6 +700,33 @@ class Game {
       this.context.fillStyle = `rgba(225, 222, 210, ${screenFlicker})`;
       this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
+  }
+
+  drawEnemyVision() {
+    if (this.enemy.sightRange <= 0) {
+      return;
+    }
+
+    const context = this.context;
+    const originY = this.enemy.y - this.enemy.height * 0.58;
+    const direction = this.enemy.facingX < 0 ? Math.PI : 0;
+    const startAngle = direction - this.enemy.sightHalfAngle;
+    const endAngle = direction + this.enemy.sightHalfAngle;
+    context.save();
+    context.beginPath();
+    context.moveTo(this.enemy.x, originY);
+    context.arc(this.enemy.x, originY, this.enemy.sightRange, startAngle, endAngle);
+    context.closePath();
+    context.fillStyle = this.enemy.isSeeingPlayer ?
+      "rgba(157, 35, 29, 0.11)" :
+      "rgba(178, 154, 111, 0.035)";
+    context.fill();
+    context.strokeStyle = this.enemy.isSeeingPlayer ?
+      "rgba(195, 59, 47, 0.18)" :
+      "rgba(178, 154, 111, 0.08)";
+    context.lineWidth = 1;
+    context.stroke();
+    context.restore();
   }
 
   drawRoom(time) {

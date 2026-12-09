@@ -15,6 +15,8 @@ class EnemyAI {
     this.silentHearingThreshold = config.silentHearingThreshold;
     this.chaseNoiseThreshold = config.chaseNoiseThreshold;
     this.chaseRange = config.chaseRange;
+    this.sightRange = config.sightRange || 0;
+    this.sightHalfAngle = config.sightHalfAngle || 0;
     this.searchDuration = config.searchDuration;
     this.maxInvestigateDuration = config.maxInvestigateDuration;
     this.catchRange = config.catchRange;
@@ -23,6 +25,7 @@ class EnemyAI {
     this.patrolIndex = 0;
     this.facingX = 1;
     this.isMoving = false;
+    this.isSeeingPlayer = false;
     this.lastKnownNoisePosition = null;
     this.lastHeardAt = -Infinity;
     this.arrivedAt = null;
@@ -33,8 +36,17 @@ class EnemyAI {
 
   update(delta, noise, player, collisionSystem) {
     this.elapsed += delta;
+    const seesPlayer = this.canSee(player, collisionSystem);
+    this.isSeeingPlayer = seesPlayer;
 
-    if (this.canHear(noise)) {
+    if (seesPlayer) {
+      this.lastKnownNoisePosition = { x: player.x, y: player.y };
+      this.lastHeardAt = this.elapsed;
+      this.arrivedAt = null;
+      if (this.state !== "CHASE") {
+        this.setState("CHASE", "sighted", player, noise);
+      }
+    } else if (this.canHear(noise)) {
       this.lastKnownNoisePosition = { x: noise.position.x, y: noise.position.y };
       this.lastHeardAt = this.elapsed;
       this.arrivedAt = null;
@@ -46,7 +58,7 @@ class EnemyAI {
       }
     }
 
-    if (this.state === "CHASE" && !this.canChase(noise)) {
+    if (this.state === "CHASE" && !seesPlayer && !this.canChase(noise)) {
       this.setState("INVESTIGATE", "lost", player, noise);
     }
 
@@ -67,6 +79,62 @@ class EnemyAI {
     const threshold = noise.isSilent ? this.silentHearingThreshold : this.hearingThreshold;
     const range = noise.isSilent ? this.silentHearingRange : this.hearingRange;
     return noise.value >= threshold && this.distanceTo(noise.position) <= range;
+  }
+
+  canSee(player, collisionSystem) {
+    if (this.sightRange <= 0 || player.isHidden) {
+      return false;
+    }
+
+    const origin = { x: this.x, y: this.y - this.height * 0.58 };
+    const target = { x: player.x, y: player.y - player.height * 0.55 };
+    const offsetX = target.x - origin.x;
+    const offsetY = target.y - origin.y;
+    const distance = Math.hypot(offsetX, offsetY);
+    if (distance === 0 || distance > this.sightRange) {
+      return false;
+    }
+
+    const facing = this.facingX || 1;
+    if ((offsetX / distance) * facing < Math.cos(this.sightHalfAngle)) {
+      return false;
+    }
+
+    return !collisionSystem.obstacles.some((obstacle) =>
+      this.lineIntersectsRectangle(origin, target, obstacle)
+    );
+  }
+
+  lineIntersectsRectangle(start, end, rectangle) {
+    const deltaX = end.x - start.x;
+    const deltaY = end.y - start.y;
+    let entering = 0;
+    let leaving = 1;
+    const clip = (direction, distance) => {
+      if (direction === 0) {
+        return distance >= 0;
+      }
+
+      const ratio = distance / direction;
+      if (direction < 0) {
+        if (ratio > leaving) {
+          return false;
+        }
+        entering = Math.max(entering, ratio);
+      } else {
+        if (ratio < entering) {
+          return false;
+        }
+        leaving = Math.min(leaving, ratio);
+      }
+      return true;
+    };
+
+    return clip(-deltaX, start.x - rectangle.x) &&
+      clip(deltaX, rectangle.x + rectangle.width - start.x) &&
+      clip(-deltaY, start.y - rectangle.y) &&
+      clip(deltaY, rectangle.y + rectangle.height - start.y) &&
+      entering <= leaving;
   }
 
   canChase(noise) {
@@ -188,6 +256,7 @@ class EnemyAI {
       position: { x: this.x, y: this.y },
       lastKnownNoisePosition: this.lastKnownNoisePosition ?
         { x: this.lastKnownNoisePosition.x, y: this.lastKnownNoisePosition.y } : null,
+      isSeeingPlayer: this.isSeeingPlayer,
       isMoving: this.isMoving
     };
   }
