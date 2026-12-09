@@ -29,6 +29,7 @@ class Game {
       this.currentLevel.collision.obstacles
     );
     this.noiseSystem = new NoiseSystem();
+    this.enemy = new EnemyAI(this.currentLevel.enemy);
     this.keys = new Set();
     this.movementIndicator = document.getElementById("movementIndicator");
     this.movementState = document.getElementById("movementState");
@@ -38,13 +39,18 @@ class Game {
     this.noiseMeterFill = document.getElementById("noiseMeterFill");
     this.noiseLabel = document.getElementById("noiseLabel");
     this.noiseValue = document.getElementById("noiseValue");
+    this.enemyFeedback = document.getElementById("enemyFeedback");
+    this.enemyStatus = document.getElementById("enemyStatus");
+    this.enemyWarning = document.getElementById("enemyWarning");
     this.lastMovementState = null;
     this.lastMovementMode = null;
     this.lastNoiseValue = null;
     this.lastNoiseLabel = null;
+    this.lastEnemyDisplay = null;
     this.updateMovementIndicator(false);
     this.updateMovementMode(false);
     this.updateNoiseIndicator(this.noiseSystem.getSnapshot(this.player));
+    this.updateEnemyIndicator();
 
     this.animationFrame = null;
     this.isRunning = false;
@@ -112,8 +118,24 @@ class Game {
     const delta = Math.min((now - this.lastFrameTime) / 1000, 0.05);
     this.lastFrameTime = now;
     const wasMoving = this.player.isMoving;
+    const enemyWasMoving = this.enemy.isMoving;
+    const enemyWasIn = this.enemy.state;
     this.updatePlayer(delta);
-    if (!this.reducedMotion || wasMoving || this.player.isMoving) {
+    this.enemy.update(
+      delta,
+      this.noiseSystem.getSnapshot(this.player),
+      this.player,
+      this.collisionSystem
+    );
+    this.updateEnemyIndicator();
+    if (
+      !this.reducedMotion ||
+      wasMoving ||
+      this.player.isMoving ||
+      enemyWasMoving ||
+      this.enemy.isMoving ||
+      enemyWasIn !== this.enemy.state
+    ) {
       this.render(now, delta);
     }
     this.animationFrame = window.requestAnimationFrame(this.animate);
@@ -139,6 +161,10 @@ class Game {
   // Expose the current signal and a copy of the player's position to future systems.
   getNoiseSnapshot() {
     return this.noiseSystem.getSnapshot(this.player);
+  }
+
+  getEnemySnapshot() {
+    return this.enemy.getSnapshot();
   }
 
   updateMovementIndicator(isMoving) {
@@ -179,6 +205,26 @@ class Game {
     }
   }
 
+  updateEnemyIndicator() {
+    const state = this.enemy.state;
+    const caught = this.enemy.isCatchWarningActive();
+    const labels = {
+      PATROL: ["PATROLLING", "UNALERTED"],
+      INVESTIGATE: ["INVESTIGATING", "IT HEARD A SOUND"],
+      CHASE: ["CHASING", "DANGER — THE ENEMY IS CLOSE"]
+    };
+    const status = labels[state];
+    const warning = caught ? "IT CAUGHT YOU — RUN" : status[1];
+    const display = `${state}:${caught}`;
+    if (this.lastEnemyDisplay !== display) {
+      this.lastEnemyDisplay = display;
+      this.enemyFeedback.dataset.state = state.toLowerCase();
+      this.enemyFeedback.classList.toggle("is-caught", caught);
+      this.enemyStatus.textContent = status[0];
+      this.enemyWarning.textContent = warning;
+    }
+  }
+
   handleKeyDown(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || this.isInteractiveTarget(event.target)) {
       return;
@@ -208,12 +254,13 @@ class Game {
   render(now, delta = 0) {
     const time = (now - this.startTime) / 1000;
     this.drawRoom(time);
-    this.player.draw(
-      this.context,
-      this.reducedMotion,
-      this.noiseSystem.intensity,
-      time
-    );
+    if (this.enemy.y < this.player.y) {
+      this.enemy.draw(this.context, this.reducedMotion, time);
+      this.player.draw(this.context, this.reducedMotion, this.noiseSystem.intensity, time);
+    } else {
+      this.player.draw(this.context, this.reducedMotion, this.noiseSystem.intensity, time);
+      this.enemy.draw(this.context, this.reducedMotion, time);
+    }
     this.drawDust(time, delta);
     this.drawVignette();
 

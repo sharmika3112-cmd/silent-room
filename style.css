@@ -372,10 +372,81 @@ body {
   box-shadow: 0 0 9px rgba(162, 174, 139, 0.7);
 }
 
+.enemy-feedback {
+  display: flex;
+  flex: 1 1 270px;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 28px;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid rgba(139, 132, 117, 0.25);
+  color: #8d877d;
+  background: rgba(8, 9, 9, 0.62);
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+}
+
+.enemy-signal {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #66675f;
+}
+
+.enemy-label {
+  color: #77736b;
+}
+
+.enemy-feedback strong {
+  color: #aaa295;
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+}
+
+#enemyWarning {
+  margin-left: auto;
+  text-align: right;
+}
+
+.enemy-feedback[data-state="investigate"] {
+  border-color: rgba(181, 137, 71, 0.46);
+  color: #b89a6b;
+}
+
+.enemy-feedback[data-state="investigate"] .enemy-signal {
+  background: #c39b5e;
+  box-shadow: 0 0 8px rgba(195, 155, 94, 0.55);
+  animation: alert-pulse 1.5s ease-in-out infinite;
+}
+
+.enemy-feedback[data-state="chase"] {
+  border-color: rgba(178, 52, 43, 0.65);
+  color: #d07167;
+  background: rgba(48, 10, 10, 0.58);
+}
+
+.enemy-feedback[data-state="chase"] .enemy-signal,
+.enemy-feedback.is-caught .enemy-signal {
+  background: #d34b40;
+  box-shadow: 0 0 10px rgba(211, 75, 64, 0.8);
+  animation: alert-pulse 0.65s ease-in-out infinite;
+}
+
+.enemy-feedback[data-state="chase"] strong,
+.enemy-feedback.is-caught #enemyWarning {
+  color: #e18478;
+}
+
+.enemy-feedback.is-caught {
+  border-color: rgba(211, 75, 64, 0.9);
+  background: rgba(66, 8, 8, 0.76);
+}
+
 .canvas-frame {
   justify-self: center;
-  width: min(100%, calc((100svh - 210px) * 16 / 9));
-  max-height: calc(100svh - 210px);
+  width: min(100%, calc((100svh - 240px) * 16 / 9));
+  max-height: calc(100svh - 240px);
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 0;
@@ -422,6 +493,17 @@ body {
   }
   48%, 53% {
     opacity: 0.38;
+  }
+}
+
+@keyframes alert-pulse {
+  0%, 100% {
+    opacity: 0.58;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
   }
 }
 

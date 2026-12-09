@@ -85,6 +85,19 @@
           <span class="movement-dot" aria-hidden="true"></span>
           <span id="movementState">STILL</span>
         </p>
+        <div
+          class="enemy-feedback"
+          id="enemyFeedback"
+          data-state="patrol"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <span class="enemy-signal" aria-hidden="true"></span>
+          <span class="enemy-label">THREAT</span>
+          <strong id="enemyStatus">PATROLLING</strong>
+          <span id="enemyWarning">UNALERTED</span>
+        </div>
       </div>
       <div class="canvas-frame">
         <canvas id="gameCanvas" width="960" height="540" tabindex="0" aria-label="SILENT ROOM game area. Use W A S D or arrow keys to move, or hold Shift to move silently.">
@@ -99,6 +112,7 @@
   <script src="js/player.js"></script>
   <script src="js/collision.js"></script>
   <script src="js/noise-system.js"></script>
+  <script src="js/enemy.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
 </body>
