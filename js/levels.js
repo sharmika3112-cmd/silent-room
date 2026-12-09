@@ -33,9 +33,19 @@ const obstacleLayouts = {
 const levels = [
   {
     id: 1,
-    name: "The Silent Room",
+    name: "The Silent Beginning",
     width: 960,
     height: 540,
+    playerSpawn: { x: 480, y: 460 },
+    objective: "Reach the EXIT without being caught.",
+    tutorial: "WASD / ARROWS MOVE · WALKING RAISES NOISE · SHIFT IS QUIETER · E HIDES",
+    exit: {
+      x: 900,
+      y: 460,
+      width: 52,
+      height: 86,
+      triggerRadius: 44
+    },
     collision: {
       bounds: {
         left: 24,

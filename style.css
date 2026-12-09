@@ -191,6 +191,67 @@ body {
   letter-spacing: 0.24em;
 }
 
+.completed-level-name {
+  color: #c4b8a7 !important;
+  font-size: 0.78rem !important;
+  letter-spacing: 0.2em;
+}
+
+.completion-stats {
+  display: flex;
+  justify-content: center;
+  gap: clamp(1.2rem, 8vw, 4rem);
+  margin: 1.5rem 0;
+  padding: 1rem 0;
+  border-top: 1px solid rgba(150, 145, 137, 0.2);
+  border-bottom: 1px solid rgba(150, 145, 137, 0.2);
+  font-family: Arial, sans-serif;
+}
+
+.completion-stats p {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.completion-stats span {
+  color: #827d73;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+}
+
+.completion-stats strong {
+  color: #ded5c7;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.completion-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 1.5rem;
+}
+
+.completion-buttons .menu-button {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.next-level-button:disabled {
+  border-color: rgba(151, 145, 137, 0.2);
+  color: #77736b;
+  background: rgba(15, 16, 16, 0.55);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.next-level-button:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
 .back-button {
   min-width: 150px;
   margin-top: 1.3rem;

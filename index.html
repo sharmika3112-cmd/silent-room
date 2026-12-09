@@ -57,11 +57,13 @@
         </div>
         <button class="menu-button back-button" type="button" data-screen-target="menu">Main Menu</button>
       </header>
-      <p class="game-message" id="gameMessage" role="status">Your nightmare begins...</p>
+      <p class="game-message" id="gameMessage" role="status">
+        WASD / ARROWS MOVE · WALKING RAISES NOISE · SHIFT IS QUIETER · E HIDES
+      </p>
       <div class="run-stats" role="group" aria-label="Run progress">
         <p class="run-stat">
           <span>LEVEL</span>
-          <strong id="currentLevelLabel">01 · THE SILENT ROOM</strong>
+          <strong id="currentLevelLabel">01 · THE SILENT BEGINNING</strong>
         </p>
         <p class="run-stat">
           <span>SURVIVAL TIME</span>
@@ -73,7 +75,7 @@
         </p>
         <p class="run-objective">
           <span>OBJECTIVE</span>
-          <strong id="objectiveText">Survive (+10/sec); silent movement adds +5/sec; detection costs 100 points.</strong>
+          <strong id="objectiveText">Reach the EXIT without being caught.</strong>
         </p>
       </div>
       <div class="game-hud" role="group" aria-label="Player status and controls">
@@ -122,6 +124,35 @@
         <canvas id="gameCanvas" width="960" height="540" tabindex="0" aria-label="SILENT ROOM game area. Use W A S D or arrow keys to move, Shift to move silently, and E near cover to hide or exit.">
           Your browser does not support HTML5 Canvas.
         </canvas>
+      </div>
+    </section>
+
+    <section
+      class="screen content-screen completion-screen"
+      id="levelCompleteScreen"
+      aria-labelledby="levelCompleteTitle"
+      hidden
+    >
+      <div class="content-panel">
+        <p class="eyebrow">YOU MADE IT OUT</p>
+        <h2 id="levelCompleteTitle">LEVEL 1 COMPLETED</h2>
+        <p class="completed-level-name" id="completedLevelName">THE SILENT BEGINNING</p>
+        <div class="completion-stats" role="group" aria-label="Level results">
+          <p><span>SURVIVAL TIME</span><strong id="completedSurvivalTime">00:00</strong></p>
+          <p><span>SCORE</span><strong id="completedScore">0</strong></p>
+        </div>
+        <div class="completion-buttons">
+          <button
+            class="menu-button next-level-button"
+            id="nextLevelButton"
+            type="button"
+            disabled
+            title="The next level will be added in Phase 11."
+          >
+            Next Level
+          </button>
+          <button class="menu-button" type="button" data-screen-target="menu">Main Menu</button>
+        </div>
       </div>
     </section>
   </main>

@@ -24,7 +24,7 @@ class Game {
     this.currentLevel = levels[0];
     this.canvas.width = this.currentLevel.width;
     this.canvas.height = this.currentLevel.height;
-    this.player = new Player(this.currentLevel.width / 2, 460);
+    this.player = new Player(this.currentLevel.playerSpawn.x, this.currentLevel.playerSpawn.y);
     this.collisionSystem = new CollisionSystem(
       this.currentLevel.collision.bounds,
       this.currentLevel.collision.obstacles
@@ -49,11 +49,20 @@ class Game {
     this.hidingState = document.getElementById("hidingState");
     this.gameMessage = document.getElementById("gameMessage");
     this.currentLevelLabel = document.getElementById("currentLevelLabel");
+    this.objectiveText = document.getElementById("objectiveText");
     this.survivalTimer = document.getElementById("survivalTimer");
     this.scoreValue = document.getElementById("scoreValue");
-    this.defaultGameMessage = this.gameMessage.textContent;
+    this.completedLevelName = document.getElementById("completedLevelName");
+    this.completedSurvivalTime = document.getElementById("completedSurvivalTime");
+    this.completedScore = document.getElementById("completedScore");
+    this.defaultGameMessage = this.currentLevel.tutorial;
+    this.gameMessage.textContent = this.defaultGameMessage;
+    this.objectiveText.textContent = this.currentLevel.objective;
     this.gameTime = 0;
     this.gameMessageUntil = 0;
+    this.runCaught = false;
+    this.isLevelComplete = false;
+    this.exitMessageShown = false;
     this.currentLevelLabel.textContent =
       `${String(this.currentLevel.id).padStart(2, "0")} · ${this.currentLevel.name.toUpperCase()}`;
     this.lastMovementState = null;
@@ -100,6 +109,10 @@ class Game {
       return;
     }
 
+    if (this.runCaught || this.isLevelComplete) {
+      this.resetRun();
+    }
+
     this.isRunning = true;
     const now = performance.now();
     this.startTime = now;
@@ -111,6 +124,39 @@ class Game {
     this.canvas.focus({ preventScroll: true });
     this.render(now, 0);
     this.animationFrame = window.requestAnimationFrame(this.animate);
+  }
+
+  resetRun() {
+    this.keys.clear();
+    this.player = new Player(this.currentLevel.playerSpawn.x, this.currentLevel.playerSpawn.y);
+    this.collisionSystem = new CollisionSystem(
+      this.currentLevel.collision.bounds,
+      this.currentLevel.collision.obstacles
+    );
+    this.noiseSystem = new NoiseSystem();
+    this.enemy = new EnemyAI(this.currentLevel.enemy);
+    this.hidingSystem = new HidingSystem(this.currentLevel.hidingPlaces);
+    this.scoreSystem = new ScoreSystem();
+    this.gameTime = 0;
+    this.gameMessageUntil = 0;
+    this.runCaught = false;
+    this.isLevelComplete = false;
+    this.exitMessageShown = false;
+    this.gameMessage.textContent = this.defaultGameMessage;
+    this.lastMovementState = null;
+    this.lastMovementMode = null;
+    this.lastNoiseValue = null;
+    this.lastNoiseLabel = null;
+    this.lastEnemyDisplay = null;
+    this.lastHidingDisplay = null;
+    this.lastSurvivalTime = null;
+    this.lastScoreValue = null;
+    this.updateMovementIndicator(false);
+    this.updateMovementMode(false);
+    this.updateNoiseIndicator(this.noiseSystem.getSnapshot(this.player));
+    this.updateEnemyIndicator();
+    this.updateHidingIndicator();
+    this.updateScoreHud();
   }
 
   stop() {
@@ -152,6 +198,9 @@ class Game {
     this.scoreSystem.update(delta, this.player.isMoving && this.player.isSilent);
     this.updateScoreHud();
     this.updateEnemyIndicator();
+    if (this.checkExit()) {
+      return;
+    }
     this.updateGameMessage();
     if (
       !this.reducedMotion ||
@@ -287,13 +336,53 @@ class Game {
       return;
     }
 
+    if (type === "caught") {
+      this.runCaught = true;
+    }
+
     this.scoreSystem.applyDetectionPenalty();
     this.updateScoreHud();
     const warning = type === "chase" ?
       "DANGER — CHASE STARTED" :
-      `DETECTED — SCORE -${this.scoreSystem.detectionPenalty}`;
+      type === "caught" ?
+        "YOU WERE CAUGHT. RETURN TO THE MENU TO TRY AGAIN." :
+        `DETECTED — SCORE -${this.scoreSystem.detectionPenalty}`;
     this.gameMessage.textContent = warning;
     this.gameMessageUntil = this.gameTime + 2.8;
+  }
+
+  checkExit() {
+    const exit = this.currentLevel.exit;
+    if (!exit || this.isLevelComplete) {
+      return false;
+    }
+
+    const distance = Math.hypot(exit.x - this.player.x, exit.y - this.player.y);
+    if (distance > exit.triggerRadius) {
+      this.exitMessageShown = false;
+      return false;
+    }
+
+    if (this.runCaught) {
+      if (!this.exitMessageShown) {
+        this.gameMessage.textContent = "YOU WERE CAUGHT. RETURN TO THE MENU TO TRY AGAIN.";
+        this.gameMessageUntil = this.gameTime + 2.8;
+        this.exitMessageShown = true;
+      }
+      return false;
+    }
+
+    this.completeLevel();
+    return true;
+  }
+
+  completeLevel() {
+    this.isLevelComplete = true;
+    this.updateScoreHud();
+    this.completedLevelName.textContent = this.currentLevel.name.toUpperCase();
+    this.completedSurvivalTime.textContent = this.survivalTimer.textContent;
+    this.completedScore.textContent = this.scoreValue.textContent;
+    showScreen("levelComplete");
   }
 
   updateHidingIndicator() {
@@ -419,6 +508,7 @@ class Game {
     this.drawDoor();
     this.drawFurniture();
     this.drawObstacles();
+    this.drawExit(time);
     this.drawBrokenLight(time);
     this.drawWarningLight(time);
     this.drawCornerShadows();
@@ -541,6 +631,50 @@ class Game {
     context.beginPath();
     context.arc(doorX + 126, doorY + 132, 1.8, 0, Math.PI * 2);
     context.fill();
+  }
+
+  drawExit(time) {
+    const exit = this.currentLevel.exit;
+    if (!exit) {
+      return;
+    }
+
+    const context = this.context;
+    const left = exit.x - exit.width / 2;
+    const top = exit.y - exit.height / 2;
+    const pulse = this.reducedMotion ? 0.42 : 0.34 + Math.sin(time * 1.5) * 0.08;
+    context.save();
+    const glow = context.createRadialGradient(exit.x, exit.y, 3, exit.x, exit.y, 92);
+    glow.addColorStop(0, `rgba(131, 77, 52, ${pulse * 0.35})`);
+    glow.addColorStop(1, "rgba(131, 77, 52, 0)");
+    context.fillStyle = glow;
+    context.fillRect(exit.x - 92, exit.y - 92, 184, 184);
+
+    context.fillStyle = "rgba(0, 0, 0, 0.64)";
+    context.beginPath();
+    context.ellipse(exit.x, exit.y + exit.height * 0.48, exit.width * 0.9, 8, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#171816";
+    context.fillRect(left - 5, top - 5, exit.width + 10, exit.height + 5);
+    context.fillStyle = "#28251f";
+    context.fillRect(left, top, exit.width, exit.height);
+    context.strokeStyle = `rgba(164, 111, 76, ${pulse + 0.2})`;
+    context.lineWidth = 2;
+    context.strokeRect(left + 3, top + 3, exit.width - 6, exit.height - 6);
+    context.fillStyle = "#181916";
+    context.fillRect(left + 8, top + 9, exit.width - 16, exit.height - 16);
+    context.strokeStyle = "rgba(157, 125, 87, 0.32)";
+    context.lineWidth = 1;
+    context.strokeRect(left + 12, top + 14, exit.width - 24, exit.height - 25);
+    context.fillStyle = "#967b54";
+    context.beginPath();
+    context.arc(left + exit.width - 12, exit.y + 4, 2.2, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#b47d59";
+    context.font = "bold 11px Arial";
+    context.textAlign = "center";
+    context.fillText("EXIT", exit.x, top - 9);
+    context.restore();
   }
 
   drawFurniture() {

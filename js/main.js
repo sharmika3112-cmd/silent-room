@@ -26,7 +26,8 @@ function showScreen(screenName) {
     menu: "menuScreen",
     howToPlay: "howToPlayScreen",
     credits: "creditsScreen",
-    game: "gameScreen"
+    game: "gameScreen",
+    levelComplete: "levelCompleteScreen"
   };
   const activeScreenId = screenIds[screenName];
 
