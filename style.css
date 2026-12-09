@@ -268,7 +268,88 @@ body {
   letter-spacing: 0.18em;
 }
 
+.noise-meter {
+  display: grid;
+  flex: 1 1 190px;
+  gap: 0.3rem;
+  max-width: 260px;
+  min-width: 185px;
+}
+
+.noise-meter-labels {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  line-height: 1;
+}
+
+.noise-meter-labels span:first-child {
+  color: #827d73;
+}
+
+.noise-meter-labels strong {
+  font-size: 0.68rem;
+  letter-spacing: 0.15em;
+}
+
+.noise-meter[data-level="quiet"] .noise-meter-labels strong {
+  color: #aab69d;
+}
+
+.noise-meter[data-level="noticeable"] .noise-meter-labels strong {
+  color: #c9a76b;
+}
+
+.noise-meter[data-level="dangerous"] .noise-meter-labels strong {
+  color: #cc6258;
+}
+
+#noiseValue {
+  margin-left: auto;
+  color: #b8afa0;
+  font-variant-numeric: tabular-nums;
+}
+
+.noise-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(209, 200, 181, 0.14);
+}
+
+.noise-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 100ms linear, background-color 200ms ease;
+}
+
+.noise-meter[data-level="quiet"] .noise-fill {
+  background: #8d9d79;
+}
+
+.noise-meter[data-level="noticeable"] .noise-fill {
+  background: #c49a54;
+}
+
+.noise-meter[data-level="dangerous"] .noise-fill {
+  background: #b9463d;
+}
+
+.movement-mode {
+  color: #827d73;
+}
+
+.movement-mode strong {
+  margin-left: 0.35rem;
+  color: #c6bda9;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+}
+
 .control-hint {
+  flex: 0 1 290px;
   color: #918a80;
   text-align: center;
 }
@@ -293,8 +374,8 @@ body {
 
 .canvas-frame {
   justify-self: center;
-  width: min(100%, calc((100svh - 190px) * 16 / 9));
-  max-height: calc(100svh - 190px);
+  width: min(100%, calc((100svh - 210px) * 16 / 9));
+  max-height: calc(100svh - 210px);
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 0;

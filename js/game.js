@@ -7,7 +7,8 @@ const GAME_MOVEMENT_KEYS = new Map([
   ["a", "left"],
   ["arrowleft", "left"],
   ["d", "right"],
-  ["arrowright", "right"]
+  ["arrowright", "right"],
+  ["shift", "silent"]
 ]);
 
 class Game {
@@ -27,11 +28,23 @@ class Game {
       this.currentLevel.collision.bounds,
       this.currentLevel.collision.obstacles
     );
+    this.noiseSystem = new NoiseSystem();
     this.keys = new Set();
     this.movementIndicator = document.getElementById("movementIndicator");
     this.movementState = document.getElementById("movementState");
+    this.movementMode = document.getElementById("movementMode");
+    this.noiseMeter = document.getElementById("noiseMeter");
+    this.noiseMeterTrack = document.getElementById("noiseMeterTrack");
+    this.noiseMeterFill = document.getElementById("noiseMeterFill");
+    this.noiseLabel = document.getElementById("noiseLabel");
+    this.noiseValue = document.getElementById("noiseValue");
     this.lastMovementState = null;
+    this.lastMovementMode = null;
+    this.lastNoiseValue = null;
+    this.lastNoiseLabel = null;
     this.updateMovementIndicator(false);
+    this.updateMovementMode(false);
+    this.updateNoiseIndicator(this.noiseSystem.getSnapshot(this.player));
 
     this.animationFrame = null;
     this.isRunning = false;
@@ -82,6 +95,9 @@ class Game {
     this.keys.clear();
     this.player.stop();
     this.updateMovementIndicator(false);
+    this.noiseSystem.update(0, false, false);
+    this.updateMovementMode(false);
+    this.updateNoiseIndicator(this.noiseSystem.getSnapshot(this.player));
     if (this.animationFrame !== null) {
       window.cancelAnimationFrame(this.animationFrame);
       this.animationFrame = null;
@@ -106,8 +122,23 @@ class Game {
   updatePlayer(delta) {
     const horizontal = Number(this.keys.has("right")) - Number(this.keys.has("left"));
     const vertical = Number(this.keys.has("down")) - Number(this.keys.has("up"));
-    this.player.update(horizontal, vertical, delta, this.collisionSystem, this.reducedMotion);
+    this.player.update(
+      horizontal,
+      vertical,
+      delta,
+      this.collisionSystem,
+      this.reducedMotion,
+      this.keys.has("silent")
+    );
+    this.noiseSystem.update(delta, this.player.isMoving, this.player.isSilent);
     this.updateMovementIndicator(this.player.isMoving);
+    this.updateMovementMode(this.player.isSilent);
+    this.updateNoiseIndicator(this.noiseSystem.getSnapshot(this.player));
+  }
+
+  // Expose the current signal and a copy of the player's position to future systems.
+  getNoiseSnapshot() {
+    return this.noiseSystem.getSnapshot(this.player);
   }
 
   updateMovementIndicator(isMoving) {
@@ -120,6 +151,34 @@ class Game {
     this.movementIndicator.classList.toggle("is-moving", isMoving);
   }
 
+  updateMovementMode(isSilent) {
+    const mode = isSilent ? "SILENT" : "WALKING";
+    if (this.lastMovementMode !== mode) {
+      this.lastMovementMode = mode;
+      this.movementMode.textContent = mode;
+    }
+  }
+
+  updateNoiseIndicator(snapshot) {
+    const value = Math.round(snapshot.value);
+    const label = this.noiseSystem.getLevel();
+    if (this.lastNoiseValue !== value) {
+      this.lastNoiseValue = value;
+      this.noiseMeterFill.style.width = `${value}%`;
+      this.noiseValue.textContent = String(value);
+      this.noiseMeterTrack.setAttribute("aria-valuenow", String(value));
+      this.noiseMeterTrack.setAttribute(
+        "aria-valuetext",
+        `${label.charAt(0)}${label.slice(1).toLowerCase()}, ${value} percent`
+      );
+    }
+    if (this.lastNoiseLabel !== label) {
+      this.lastNoiseLabel = label;
+      this.noiseLabel.textContent = label;
+      this.noiseMeter.dataset.level = label.toLowerCase();
+    }
+  }
+
   handleKeyDown(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || this.isInteractiveTarget(event.target)) {
       return;
@@ -127,7 +186,9 @@ class Game {
 
     const direction = GAME_MOVEMENT_KEYS.get(event.key.toLowerCase());
     if (direction) {
-      event.preventDefault();
+      if (direction !== "silent") {
+        event.preventDefault();
+      }
       this.keys.add(direction);
     }
   }
@@ -147,7 +208,12 @@ class Game {
   render(now, delta = 0) {
     const time = (now - this.startTime) / 1000;
     this.drawRoom(time);
-    this.player.draw(this.context, this.reducedMotion);
+    this.player.draw(
+      this.context,
+      this.reducedMotion,
+      this.noiseSystem.intensity,
+      time
+    );
     this.drawDust(time, delta);
     this.drawVignette();
 

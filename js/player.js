@@ -11,9 +11,10 @@ class Player {
     this.walkCycle = 0;
     this.walkBlend = 0;
     this.isMoving = false;
+    this.isSilent = false;
   }
 
-  update(inputX, inputY, delta, collisionSystem, reducedMotion) {
+  update(inputX, inputY, delta, collisionSystem, reducedMotion, silentMode) {
     const inputLength = Math.hypot(inputX, inputY);
     if (inputLength > 0) {
       inputX /= inputLength;
@@ -22,11 +23,12 @@ class Player {
 
     const previousX = this.x;
     const previousY = this.y;
+    const speed = this.speed * (silentMode ? 0.48 : 1);
     const position = collisionSystem.moveBox(
       this.x,
       this.y,
-      inputX * this.speed * delta,
-      inputY * this.speed * delta,
+      inputX * speed * delta,
+      inputY * speed * delta,
       this.width,
       this.height
     );
@@ -36,6 +38,7 @@ class Player {
     const movedX = this.x - previousX;
     const movedY = this.y - previousY;
     this.isMoving = Math.abs(movedX) + Math.abs(movedY) > 0.01;
+    this.isSilent = this.isMoving && silentMode;
     if (this.isMoving) {
       if (Math.abs(movedX) > Math.abs(movedY)) {
         this.facingX = Math.sign(movedX);
@@ -54,14 +57,32 @@ class Player {
 
   stop() {
     this.isMoving = false;
+    this.isSilent = false;
     this.walkBlend = 0;
   }
 
-  draw(context, reducedMotion) {
+  draw(context, reducedMotion, noiseIntensity, time) {
     const bob = !reducedMotion ? Math.sin(this.walkCycle * 2) * 1.2 * this.walkBlend : 0;
     const stride = !reducedMotion ? Math.sin(this.walkCycle) * 2.5 * this.walkBlend : 0;
 
     context.save();
+    if (noiseIntensity > 0) {
+      const pulse = reducedMotion ? 1 : 0.82 + Math.sin(time * 5) * 0.18;
+      context.strokeStyle = `rgba(190, 166, 124, ${noiseIntensity * 0.48 * pulse})`;
+      context.lineWidth = 1 + noiseIntensity * 1.5;
+      context.beginPath();
+      context.ellipse(
+        this.x,
+        this.y - 20,
+        18 + noiseIntensity * 8,
+        23 + noiseIntensity * 8,
+        0,
+        0,
+        Math.PI * 2
+      );
+      context.stroke();
+    }
+
     context.fillStyle = "rgba(0, 0, 0, 0.62)";
     context.beginPath();
     context.ellipse(this.x, this.y - 1, 13, 4, 0, 0, Math.PI * 2);
