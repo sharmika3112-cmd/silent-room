@@ -18,7 +18,7 @@ const obstacleLayouts = {
   ],
   echoesOfFear: [
     { id: "table-d", type: "broken-table", x: 270, y: 480, width: 96, height: 30 },
-    { id: "wall-d", type: "low-wall", x: 495, y: 470, width: 88, height: 48 },
+    { id: "wall-d", type: "low-wall", x: 495, y: 520, width: 88, height: 48 },
     { id: "crate-d", type: "crate", x: 735, y: 484, width: 58, height: 34 },
     { id: "debris-d", type: "debris", x: 852, y: 500, width: 46, height: 16 }
   ],
@@ -269,5 +269,93 @@ const levels = [
       maxInvestigateDuration: 12,
       catchRange: 25
     }
+  },
+  {
+    id: 4,
+    name: "Echoes of Fear",
+    width: 1120,
+    height: 630,
+    playerSpawn: { x: 560, y: 520 },
+    objective: "Reach either exit while staying ahead of the echoes.",
+    tutorial: "EACH STEP CARRIES FARTHER OVER GLASS AND METAL · ONE LOCKER",
+    exits: [
+      { id: "west-exit", x: 54, y: 520, width: 52, height: 86, triggerRadius: 44 },
+      { id: "east-exit", x: 1066, y: 520, width: 52, height: 86, triggerRadius: 44 }
+    ],
+    collision: {
+      bounds: {
+        left: 24,
+        top: 420,
+        right: 1096,
+        bottom: 626
+      },
+      obstacles: obstacleLayouts.echoesOfFear.concat([
+        { id: "locker-west-d", type: "cabinet", x: 176, y: 478, width: 54, height: 66 }
+      ])
+    },
+    floorSurfaces: [
+      { id: "stone", label: "STONE", x: 24, y: 420, width: 200, height: 206, noiseMultiplier: 1, noisy: false },
+      { id: "gravel", label: "LOOSE STONE", x: 224, y: 420, width: 230, height: 206, noiseMultiplier: 1.5, noisy: true },
+      { id: "broken-glass", label: "ECHO GLASS", x: 454, y: 420, width: 230, height: 206, noiseMultiplier: 2.4, noisy: true },
+      { id: "metal", label: "RUSTED METAL", x: 684, y: 420, width: 230, height: 206, noiseMultiplier: 1.9, noisy: true },
+      { id: "stone-east", label: "STONE", x: 914, y: 420, width: 182, height: 206, noiseMultiplier: 1, noisy: false }
+    ],
+    hidingPlaces: [
+      {
+        id: "west-locker-d",
+        label: "LOCKER",
+        x: 200,
+        y: 540,
+        interactionRange: 58,
+        safeDistance: 150,
+        maxDuration: 4,
+        cooldown: 20,
+        visual: { width: 52, height: 66 }
+      }
+    ],
+    enemies: [
+      {
+        spawn: { x: 350, y: 474 },
+        patrolPoints: [
+          { x: 120, y: 474 },
+          { x: 500, y: 474 }
+        ],
+        width: 30,
+        height: 52,
+        patrolSpeed: 43,
+        investigateSpeed: 68,
+        chaseSpeed: 118,
+        hearingRange: 390,
+        silentHearingRange: 95,
+        hearingThreshold: 4,
+        silentHearingThreshold: 8,
+        chaseNoiseThreshold: 24,
+        chaseRange: 250,
+        searchDuration: 2.6,
+        maxInvestigateDuration: 11,
+        catchRange: 24
+      },
+      {
+        spawn: { x: 960, y: 474 },
+        patrolPoints: [
+          { x: 620, y: 474 },
+          { x: 1040, y: 474 }
+        ],
+        width: 32,
+        height: 54,
+        patrolSpeed: 48,
+        investigateSpeed: 74,
+        chaseSpeed: 126,
+        hearingRange: 420,
+        silentHearingRange: 105,
+        hearingThreshold: 4,
+        silentHearingThreshold: 8,
+        chaseNoiseThreshold: 25,
+        chaseRange: 270,
+        searchDuration: 2.4,
+        maxInvestigateDuration: 12,
+        catchRange: 25
+      }
+    ]
   }
 ];

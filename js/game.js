@@ -32,7 +32,9 @@ class Game {
     );
     this.shiftingWallStates = this.createShiftingWallStates();
     this.noiseSystem = new NoiseSystem();
-    this.enemy = new EnemyAI(this.currentLevel.enemy);
+    this.enemies = (this.currentLevel.enemies || [this.currentLevel.enemy])
+      .map((config) => new EnemyAI(config));
+    this.enemy = this.enemies[0];
     this.hidingSystem = new HidingSystem(this.currentLevel.hidingPlaces);
     this.scoreSystem = new ScoreSystem();
     this.keys = new Set();
@@ -143,7 +145,9 @@ class Game {
     );
     this.shiftingWallStates = this.createShiftingWallStates();
     this.noiseSystem = new NoiseSystem();
-    this.enemy = new EnemyAI(this.currentLevel.enemy);
+    this.enemies = (this.currentLevel.enemies || [this.currentLevel.enemy])
+      .map((config) => new EnemyAI(config));
+    this.enemy = this.enemies[0];
     this.hidingSystem = new HidingSystem(this.currentLevel.hidingPlaces);
     this.scoreSystem = new ScoreSystem();
     this.gameTime = 0;
@@ -215,15 +219,15 @@ class Game {
     }
 
     const wasMoving = this.player.isMoving;
-    const enemyWasMoving = this.enemy.isMoving;
-    const enemyWasIn = this.enemy.state;
+    const enemyStates = this.enemies.map((enemy) => ({
+      isMoving: enemy.isMoving,
+      state: enemy.state
+    }));
     this.updateShiftingWalls(delta);
     this.updatePlayer(delta);
-    this.enemy.update(
-      delta,
-      this.noiseSystem.getSnapshot(this.player),
-      this.player,
-      this.collisionSystem
+    const noise = this.noiseSystem.getSnapshot(this.player);
+    this.enemies.forEach((enemy) =>
+      enemy.update(delta, noise, this.player, this.collisionSystem)
     );
     this.scoreSystem.update(delta, this.player.isMoving && this.player.isSilent);
     this.updateScoreHud();
@@ -236,9 +240,11 @@ class Game {
       !this.reducedMotion ||
       wasMoving ||
       this.player.isMoving ||
-      enemyWasMoving ||
-      this.enemy.isMoving ||
-      enemyWasIn !== this.enemy.state
+      this.enemies.some((enemy, index) =>
+        enemyStates[index].isMoving ||
+        enemy.isMoving ||
+        enemyStates[index].state !== enemy.state
+      )
     ) {
       this.render(now, delta);
     }
@@ -288,6 +294,10 @@ class Game {
     return this.enemy.getSnapshot();
   }
 
+  getEnemiesSnapshot() {
+    return this.enemies.map((enemy) => enemy.getSnapshot());
+  }
+
   updateMovementIndicator(isMoving) {
     if (this.lastMovementState === isMoving) {
       return;
@@ -327,8 +337,10 @@ class Game {
   }
 
   updateEnemyIndicator() {
-    const state = this.enemy.state;
-    const caught = this.enemy.isCatchWarningActive();
+    const state = this.enemies.some((enemy) => enemy.state === "CHASE") ? "CHASE" :
+      this.enemies.some((enemy) => enemy.state === "INVESTIGATE") ? "INVESTIGATE" : "PATROL";
+    const caught = this.enemies.some((enemy) => enemy.isCatchWarningActive());
+    const threatCount = this.enemies.length;
     const labels = {
       PATROL: ["PATROL", "UNALERTED"],
       INVESTIGATE: ["INVESTIGATE", "IT HEARD A SOUND"],
@@ -336,11 +348,13 @@ class Game {
     };
     const status = labels[state];
     const warning = caught ? "IT CAUGHT YOU — RUN" : status[1];
-    const display = `${state}:${caught}`;
+    const display = `${state}:${caught}:${threatCount}`;
     if (this.lastEnemyDisplay !== display) {
       this.lastEnemyDisplay = display;
       this.enemyFeedback.dataset.state = state.toLowerCase();
       this.enemyFeedback.classList.toggle("is-caught", caught);
+      this.enemyFeedback.querySelector(".enemy-label").textContent =
+        threatCount > 1 ? `${threatCount} THREATS` : "THREAT";
       this.enemyStatus.textContent = status[0];
       this.enemyWarning.textContent = warning;
     }
@@ -610,7 +624,7 @@ class Game {
   }
 
   toggleHiding() {
-    const result = this.hidingSystem.toggle(this.player, this.enemy, this.collisionSystem);
+    const result = this.hidingSystem.toggle(this.player, this.enemies, this.collisionSystem);
     this.handleHidingResult(result);
     if (result.success) {
       this.keys.clear();
@@ -682,14 +696,18 @@ class Game {
   render(now, delta = 0) {
     const time = (now - this.startTime) / 1000;
     this.drawRoom(time);
-    this.drawEnemyVision();
-    if (this.enemy.y < this.player.y) {
-      this.enemy.draw(this.context, this.reducedMotion, time);
-      this.player.draw(this.context, this.reducedMotion, this.noiseSystem.intensity, time);
-    } else {
-      this.player.draw(this.context, this.reducedMotion, this.noiseSystem.intensity, time);
-      this.enemy.draw(this.context, this.reducedMotion, time);
-    }
+    const actors = this.enemies.map((enemy) => ({
+      y: enemy.y,
+      draw: () => {
+        this.drawEnemyVision(enemy);
+        enemy.draw(this.context, this.reducedMotion, time);
+      }
+    }));
+    actors.push({
+      y: this.player.y,
+      draw: () => this.player.draw(this.context, this.reducedMotion, this.noiseSystem.intensity, time)
+    });
+    actors.sort((first, second) => first.y - second.y).forEach((actor) => actor.draw());
     this.drawDust(time, delta);
     this.drawVignette();
 
@@ -702,26 +720,26 @@ class Game {
     }
   }
 
-  drawEnemyVision() {
-    if (this.enemy.sightRange <= 0) {
+  drawEnemyVision(enemy) {
+    if (enemy.sightRange <= 0) {
       return;
     }
 
     const context = this.context;
-    const originY = this.enemy.y - this.enemy.height * 0.58;
-    const direction = this.enemy.facingX < 0 ? Math.PI : 0;
-    const startAngle = direction - this.enemy.sightHalfAngle;
-    const endAngle = direction + this.enemy.sightHalfAngle;
+    const originY = enemy.y - enemy.height * 0.58;
+    const direction = enemy.facingX < 0 ? Math.PI : 0;
+    const startAngle = direction - enemy.sightHalfAngle;
+    const endAngle = direction + enemy.sightHalfAngle;
     context.save();
     context.beginPath();
-    context.moveTo(this.enemy.x, originY);
-    context.arc(this.enemy.x, originY, this.enemy.sightRange, startAngle, endAngle);
+    context.moveTo(enemy.x, originY);
+    context.arc(enemy.x, originY, enemy.sightRange, startAngle, endAngle);
     context.closePath();
-    context.fillStyle = this.enemy.isSeeingPlayer ?
+    context.fillStyle = enemy.isSeeingPlayer ?
       "rgba(157, 35, 29, 0.11)" :
       "rgba(178, 154, 111, 0.035)";
     context.fill();
-    context.strokeStyle = this.enemy.isSeeingPlayer ?
+    context.strokeStyle = enemy.isSeeingPlayer ?
       "rgba(195, 59, 47, 0.18)" :
       "rgba(178, 154, 111, 0.08)";
     context.lineWidth = 1;

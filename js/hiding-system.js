@@ -17,7 +17,7 @@ class HidingSystem {
     return null;
   }
 
-  toggle(player, enemy, collisionSystem) {
+  toggle(player, enemies, collisionSystem) {
     if (this.activePlace) {
       return this.exit(player, collisionSystem, "manual");
     }
@@ -31,7 +31,10 @@ class HidingSystem {
       return { success: false, reason: "no-place" };
     }
 
-    if (Math.hypot(enemy.x - player.x, enemy.y - player.y) < place.safeDistance) {
+    const threats = Array.isArray(enemies) ? enemies : [enemies];
+    if (threats.some((enemy) =>
+      Math.hypot(enemy.x - player.x, enemy.y - player.y) < place.safeDistance
+    )) {
       return { success: false, reason: "enemy-near" };
     }
 
