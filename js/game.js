@@ -1,4 +1,15 @@
 // Main game setup and rendering for the first playable room.
+const GAME_MOVEMENT_KEYS = new Map([
+  ["w", "up"],
+  ["arrowup", "up"],
+  ["s", "down"],
+  ["arrowdown", "down"],
+  ["a", "left"],
+  ["arrowleft", "left"],
+  ["d", "right"],
+  ["arrowright", "right"]
+]);
+
 class Game {
   constructor(canvasId) {
     this.canvas = document.getElementById(canvasId);
@@ -11,10 +22,16 @@ class Game {
     this.currentLevel = levels[0];
     this.canvas.width = this.currentLevel.width;
     this.canvas.height = this.currentLevel.height;
-    this.player = new Player(
-      this.currentLevel.width / 2,
-      this.currentLevel.height / 2
+    this.player = new Player(this.currentLevel.width / 2, 460);
+    this.collisionSystem = new CollisionSystem(
+      this.currentLevel.collision.bounds,
+      this.currentLevel.collision.obstacles
     );
+    this.keys = new Set();
+    this.movementIndicator = document.getElementById("movementIndicator");
+    this.movementState = document.getElementById("movementState");
+    this.lastMovementState = null;
+    this.updateMovementIndicator(false);
 
     this.animationFrame = null;
     this.isRunning = false;
@@ -29,6 +46,9 @@ class Game {
     }));
 
     this.animate = this.animate.bind(this);
+    this.handleKeyDown = this.handleKeyDown.bind(this);
+    this.handleKeyUp = this.handleKeyUp.bind(this);
+    this.handleWindowBlur = () => this.keys.clear();
     this.handleResize = () => {
       if (this.isRunning) {
         this.render(performance.now());
@@ -46,15 +66,22 @@ class Game {
     const now = performance.now();
     this.startTime = now;
     this.lastFrameTime = now;
+    document.addEventListener("keydown", this.handleKeyDown);
+    document.addEventListener("keyup", this.handleKeyUp);
+    window.addEventListener("blur", this.handleWindowBlur);
+    this.canvas.focus({ preventScroll: true });
     this.render(now, 0);
-
-    if (!this.reducedMotion) {
-      this.animationFrame = window.requestAnimationFrame(this.animate);
-    }
+    this.animationFrame = window.requestAnimationFrame(this.animate);
   }
 
   stop() {
     this.isRunning = false;
+    document.removeEventListener("keydown", this.handleKeyDown);
+    document.removeEventListener("keyup", this.handleKeyUp);
+    window.removeEventListener("blur", this.handleWindowBlur);
+    this.keys.clear();
+    this.player.stop();
+    this.updateMovementIndicator(false);
     if (this.animationFrame !== null) {
       window.cancelAnimationFrame(this.animationFrame);
       this.animationFrame = null;
@@ -68,18 +95,65 @@ class Game {
 
     const delta = Math.min((now - this.lastFrameTime) / 1000, 0.05);
     this.lastFrameTime = now;
-    this.render(now, delta);
+    const wasMoving = this.player.isMoving;
+    this.updatePlayer(delta);
+    if (!this.reducedMotion || wasMoving || this.player.isMoving) {
+      this.render(now, delta);
+    }
     this.animationFrame = window.requestAnimationFrame(this.animate);
+  }
+
+  updatePlayer(delta) {
+    const horizontal = Number(this.keys.has("right")) - Number(this.keys.has("left"));
+    const vertical = Number(this.keys.has("down")) - Number(this.keys.has("up"));
+    this.player.update(horizontal, vertical, delta, this.collisionSystem, this.reducedMotion);
+    this.updateMovementIndicator(this.player.isMoving);
+  }
+
+  updateMovementIndicator(isMoving) {
+    if (this.lastMovementState === isMoving) {
+      return;
+    }
+
+    this.lastMovementState = isMoving;
+    this.movementState.textContent = isMoving ? "MOVING" : "STILL";
+    this.movementIndicator.classList.toggle("is-moving", isMoving);
+  }
+
+  handleKeyDown(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey || this.isInteractiveTarget(event.target)) {
+      return;
+    }
+
+    const direction = GAME_MOVEMENT_KEYS.get(event.key.toLowerCase());
+    if (direction) {
+      event.preventDefault();
+      this.keys.add(direction);
+    }
+  }
+
+  handleKeyUp(event) {
+    const direction = GAME_MOVEMENT_KEYS.get(event.key.toLowerCase());
+    if (direction) {
+      this.keys.delete(direction);
+    }
+  }
+
+  isInteractiveTarget(target) {
+    return target instanceof Element &&
+      target.closest("button, input, textarea, select, [contenteditable='true']") !== null;
   }
 
   render(now, delta = 0) {
     const time = (now - this.startTime) / 1000;
     this.drawRoom(time);
+    this.player.draw(this.context, this.reducedMotion);
     this.drawDust(time, delta);
     this.drawVignette();
 
     const flickerWave = Math.sin(time * 0.47);
-    const screenFlicker = flickerWave > 0.996 ? 0.045 : flickerWave > 0.988 ? 0.012 : 0;
+    const screenFlicker = this.reducedMotion ? 0 :
+      flickerWave > 0.996 ? 0.045 : flickerWave > 0.988 ? 0.012 : 0;
     if (screenFlicker > 0) {
       this.context.fillStyle = `rgba(225, 222, 210, ${screenFlicker})`;
       this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);

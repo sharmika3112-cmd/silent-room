@@ -58,8 +58,16 @@
         <button class="menu-button back-button" type="button" data-screen-target="menu">Main Menu</button>
       </header>
       <p class="game-message" role="status">Your nightmare begins...</p>
+      <div class="game-hud" aria-label="Player status and controls">
+        <p class="player-status"><span>STATUS</span><strong>SAFE</strong></p>
+        <p class="control-hint">Move: W A S D or Arrow Keys</p>
+        <p class="movement-indicator" id="movementIndicator" aria-live="polite">
+          <span class="movement-dot" aria-hidden="true"></span>
+          <span id="movementState">STILL</span>
+        </p>
+      </div>
       <div class="canvas-frame">
-        <canvas id="gameCanvas" width="960" height="540" aria-label="SILENT ROOM game area">
+        <canvas id="gameCanvas" width="960" height="540" tabindex="0" aria-label="SILENT ROOM game area. Use W A S D or arrow keys to move.">
           Your browser does not support HTML5 Canvas.
         </canvas>
       </div>
@@ -69,6 +77,7 @@
   <!-- Load the architecture files in dependency order. -->
   <script src="js/levels.js"></script>
   <script src="js/player.js"></script>
+  <script src="js/collision.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
 </body>
