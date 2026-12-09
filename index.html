@@ -73,6 +73,10 @@
           <span>SCORE</span>
           <strong id="scoreValue">0</strong>
         </p>
+        <p class="run-stat countdown-stat" id="levelCountdownBlock" hidden>
+          <span>TIME LEFT</span>
+          <strong id="countdownTimer">00:00</strong>
+        </p>
         <p class="run-objective">
           <span>OBJECTIVE</span>
           <strong id="objectiveText">Reach the EXIT without being caught.</strong>
@@ -106,6 +110,9 @@
           <span id="movementState">STILL</span>
         </p>
         <p class="hiding-indicator">COVER <strong id="hidingState">NOT HIDDEN</strong></p>
+        <p class="floor-surface" id="floorSurfaceBlock" hidden>
+          FLOOR <strong id="floorSurfaceName"></strong>
+        </p>
         <div
           class="enemy-feedback"
           id="enemyFeedback"
@@ -147,7 +154,7 @@
             id="nextLevelButton"
             type="button"
             disabled
-            title="The next level will be added in Phase 11."
+            title="Complete this level to unlock the next available one."
           >
             Next Level
           </button>

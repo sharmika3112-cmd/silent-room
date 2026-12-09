@@ -9,6 +9,9 @@ function initializeGame() {
       showScreen(button.dataset.screenTarget);
     });
   });
+  document.getElementById("nextLevelButton").addEventListener("click", () => {
+    window.silentRoomGame.advanceToNextLevel();
+  });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !document.getElementById("menuScreen").hidden) {

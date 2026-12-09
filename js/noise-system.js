@@ -11,14 +11,15 @@ class NoiseSystem {
     this.decayRate = 13;
   }
 
-  update(delta, isMoving, isSilent) {
+  update(delta, isMoving, isSilent, noiseMultiplier = 1) {
     this.isMoving = isMoving;
     this.isSilent = isMoving && isSilent;
 
     if (isMoving) {
-      this.intensity = this.isSilent ? 0.12 : 0.8;
+      const baseIntensity = this.isSilent ? 0.12 : 0.8;
+      this.intensity = Math.min(1, baseIntensity * noiseMultiplier);
       const rate = this.isSilent ? this.silentNoiseRate : this.normalNoiseRate;
-      this.value = this.clamp(this.value + rate * delta);
+      this.value = this.clamp(this.value + rate * noiseMultiplier * delta);
     } else {
       this.intensity = 0;
       this.value = this.clamp(this.value - this.decayRate * delta);

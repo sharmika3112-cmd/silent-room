@@ -98,5 +98,104 @@ const levels = [
         cooldown: 12
       }
     ]
+  },
+  {
+    id: 2,
+    name: "Shifting Walls",
+    width: 1120,
+    height: 630,
+    playerSpawn: { x: 560, y: 520 },
+    objective: "Reach either exit before the countdown ends.",
+    tutorial: "SHIFT BETWEEN TWO EXITS · BROKEN GLASS AND METAL MAKE EXTRA NOISE",
+    timeLimit: 150,
+    exits: [
+      { id: "west-exit", x: 54, y: 520, width: 52, height: 86, triggerRadius: 44 },
+      { id: "east-exit", x: 1066, y: 520, width: 52, height: 86, triggerRadius: 44 }
+    ],
+    collision: {
+      bounds: {
+        left: 24,
+        top: 420,
+        right: 1096,
+        bottom: 626
+      },
+      obstacles: obstacleLayouts.shiftingWalls.filter((obstacle) => obstacle.id !== "crate-b").concat([
+        { id: "crate-west", type: "crate", x: 278, y: 566, width: 62, height: 42 },
+        { id: "shift-wall-east", type: "low-wall", x: 790, y: 478, width: 116, height: 44 },
+        { id: "locker-west", type: "cabinet", x: 176, y: 478, width: 54, height: 66 },
+        { id: "locker-east", type: "cabinet", x: 948, y: 478, width: 54, height: 66 },
+        { id: "debris-east", type: "debris", x: 1014, y: 576, width: 48, height: 20 }
+      ])
+    },
+    shiftingWalls: [
+      {
+        obstacleId: "wall-b",
+        interval: 9,
+        positions: [
+          { x: 420, y: 476 },
+          { x: 420, y: 556 }
+        ]
+      },
+      {
+        obstacleId: "shift-wall-east",
+        interval: 12,
+        positions: [
+          { x: 790, y: 478 },
+          { x: 790, y: 558 }
+        ]
+      }
+    ],
+    floorSurfaces: [
+      { id: "stone", label: "STONE", x: 24, y: 420, width: 220, height: 206, noiseMultiplier: 1, noisy: false },
+      { id: "gravel", label: "GRAVEL", x: 244, y: 420, width: 240, height: 206, noiseMultiplier: 1.35, noisy: true },
+      { id: "broken-glass", label: "BROKEN GLASS", x: 484, y: 420, width: 230, height: 206, noiseMultiplier: 2.2, noisy: true },
+      { id: "metal", label: "RUSTED METAL", x: 714, y: 420, width: 230, height: 206, noiseMultiplier: 1.7, noisy: true },
+      { id: "stone-east", label: "STONE", x: 944, y: 420, width: 152, height: 206, noiseMultiplier: 1, noisy: false }
+    ],
+    hidingPlaces: [
+      {
+        id: "west-locker",
+        label: "LOCKER",
+        x: 200,
+        y: 540,
+        interactionRange: 58,
+        safeDistance: 120,
+        maxDuration: 6,
+        cooldown: 12,
+        visual: { width: 52, height: 66 }
+      },
+      {
+        id: "east-locker",
+        label: "LOCKER",
+        x: 974,
+        y: 540,
+        interactionRange: 58,
+        safeDistance: 120,
+        maxDuration: 6,
+        cooldown: 12,
+        visual: { width: 52, height: 66 }
+      }
+    ],
+    enemy: {
+      spawn: { x: 900, y: 474 },
+      patrolPoints: [
+        { x: 350, y: 474 },
+        { x: 960, y: 474 }
+      ],
+      width: 32,
+      height: 54,
+      patrolSpeed: 44,
+      investigateSpeed: 66,
+      chaseSpeed: 116,
+      hearingRange: 430,
+      silentHearingRange: 110,
+      hearingThreshold: 4,
+      silentHearingThreshold: 8,
+      chaseNoiseThreshold: 24,
+      chaseRange: 270,
+      searchDuration: 2.4,
+      maxInvestigateDuration: 11,
+      catchRange: 25
+    }
   }
 ];

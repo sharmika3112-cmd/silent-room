@@ -21,7 +21,8 @@ class Game {
       throw new Error("HTML5 Canvas 2D context is unavailable.");
     }
 
-    this.currentLevel = levels[0];
+    this.currentLevelIndex = 0;
+    this.currentLevel = levels[this.currentLevelIndex];
     this.canvas.width = this.currentLevel.width;
     this.canvas.height = this.currentLevel.height;
     this.player = new Player(this.currentLevel.playerSpawn.x, this.currentLevel.playerSpawn.y);
@@ -29,6 +30,7 @@ class Game {
       this.currentLevel.collision.bounds,
       this.currentLevel.collision.obstacles
     );
+    this.shiftingWallStates = this.createShiftingWallStates();
     this.noiseSystem = new NoiseSystem();
     this.enemy = new EnemyAI(this.currentLevel.enemy);
     this.hidingSystem = new HidingSystem(this.currentLevel.hidingPlaces);
@@ -47,22 +49,30 @@ class Game {
     this.enemyWarning = document.getElementById("enemyWarning");
     this.playerStatus = document.getElementById("playerStatus");
     this.hidingState = document.getElementById("hidingState");
+    this.floorSurfaceBlock = document.getElementById("floorSurfaceBlock");
+    this.floorSurfaceName = document.getElementById("floorSurfaceName");
     this.gameMessage = document.getElementById("gameMessage");
     this.currentLevelLabel = document.getElementById("currentLevelLabel");
     this.objectiveText = document.getElementById("objectiveText");
     this.survivalTimer = document.getElementById("survivalTimer");
     this.scoreValue = document.getElementById("scoreValue");
+    this.levelCountdownBlock = document.getElementById("levelCountdownBlock");
+    this.countdownTimer = document.getElementById("countdownTimer");
     this.completedLevelName = document.getElementById("completedLevelName");
+    this.completedLevelTitle = document.getElementById("levelCompleteTitle");
     this.completedSurvivalTime = document.getElementById("completedSurvivalTime");
     this.completedScore = document.getElementById("completedScore");
+    this.nextLevelButton = document.getElementById("nextLevelButton");
     this.defaultGameMessage = this.currentLevel.tutorial;
     this.gameMessage.textContent = this.defaultGameMessage;
     this.objectiveText.textContent = this.currentLevel.objective;
     this.gameTime = 0;
     this.gameMessageUntil = 0;
     this.runCaught = false;
+    this.runExpired = false;
     this.isLevelComplete = false;
     this.exitMessageShown = false;
+    this.levelTimeRemaining = this.getLevelTimeLimit();
     this.currentLevelLabel.textContent =
       `${String(this.currentLevel.id).padStart(2, "0")} · ${this.currentLevel.name.toUpperCase()}`;
     this.lastMovementState = null;
@@ -70,6 +80,9 @@ class Game {
     this.lastNoiseValue = null;
     this.lastNoiseLabel = null;
     this.lastEnemyDisplay = null;
+    this.lastFloorSurface = null;
+    this.lastCountdownText = null;
+    this.lastCountdownWarning = null;
     this.lastSurvivalTime = null;
     this.lastScoreValue = null;
     this.handleDetection = this.handleDetection.bind(this);
@@ -79,18 +92,13 @@ class Game {
     this.updateEnemyIndicator();
     this.updateHidingIndicator();
     this.updateScoreHud();
+    this.updateCountdownDisplay();
+    this.updateNextLevelButton();
 
     this.animationFrame = null;
     this.isRunning = false;
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    this.dust = Array.from({ length: 58 }, () => ({
-      x: Math.random() * this.canvas.width,
-      y: Math.random() * this.canvas.height,
-      radius: 0.6 + Math.random() * 1.4,
-      speed: 3 + Math.random() * 8,
-      drift: -2 + Math.random() * 4,
-      opacity: 0.12 + Math.random() * 0.28
-    }));
+    this.dust = this.createDust();
 
     this.animate = this.animate.bind(this);
     this.handleKeyDown = this.handleKeyDown.bind(this);
@@ -109,7 +117,7 @@ class Game {
       return;
     }
 
-    if (this.runCaught || this.isLevelComplete) {
+    if (this.runCaught || this.runExpired || this.isLevelComplete) {
       this.resetRun();
     }
 
@@ -133,6 +141,7 @@ class Game {
       this.currentLevel.collision.bounds,
       this.currentLevel.collision.obstacles
     );
+    this.shiftingWallStates = this.createShiftingWallStates();
     this.noiseSystem = new NoiseSystem();
     this.enemy = new EnemyAI(this.currentLevel.enemy);
     this.hidingSystem = new HidingSystem(this.currentLevel.hidingPlaces);
@@ -140,14 +149,23 @@ class Game {
     this.gameTime = 0;
     this.gameMessageUntil = 0;
     this.runCaught = false;
+    this.runExpired = false;
     this.isLevelComplete = false;
     this.exitMessageShown = false;
+    this.levelTimeRemaining = this.getLevelTimeLimit();
+    this.dust = this.createDust();
     this.gameMessage.textContent = this.defaultGameMessage;
+    this.currentLevelLabel.textContent =
+      `${String(this.currentLevel.id).padStart(2, "0")} · ${this.currentLevel.name.toUpperCase()}`;
+    this.objectiveText.textContent = this.currentLevel.objective;
     this.lastMovementState = null;
     this.lastMovementMode = null;
     this.lastNoiseValue = null;
     this.lastNoiseLabel = null;
     this.lastEnemyDisplay = null;
+    this.lastFloorSurface = null;
+    this.lastCountdownText = null;
+    this.lastCountdownWarning = null;
     this.lastHidingDisplay = null;
     this.lastSurvivalTime = null;
     this.lastScoreValue = null;
@@ -157,6 +175,8 @@ class Game {
     this.updateEnemyIndicator();
     this.updateHidingIndicator();
     this.updateScoreHud();
+    this.updateCountdownDisplay();
+    this.updateNextLevelButton();
   }
 
   stop() {
@@ -185,9 +205,19 @@ class Game {
     const delta = Math.min((now - this.lastFrameTime) / 1000, 0.05);
     this.lastFrameTime = now;
     this.gameTime += delta;
+    if (this.levelTimeRemaining !== null) {
+      this.levelTimeRemaining = Math.max(0, this.levelTimeRemaining - delta);
+      this.updateCountdownDisplay();
+      if (this.levelTimeRemaining <= 0) {
+        this.expireRun();
+        return;
+      }
+    }
+
     const wasMoving = this.player.isMoving;
     const enemyWasMoving = this.enemy.isMoving;
     const enemyWasIn = this.enemy.state;
+    this.updateShiftingWalls(delta);
     this.updatePlayer(delta);
     this.enemy.update(
       delta,
@@ -233,7 +263,15 @@ class Game {
       this.reducedMotion,
       this.keys.has("silent")
     );
-    this.noiseSystem.update(delta, this.player.isMoving, this.player.isSilent);
+    const surface = this.getFloorSurfaceAt(this.player.x, this.player.y);
+    const noiseMultiplier = surface ? surface.noiseMultiplier : 1;
+    this.noiseSystem.update(delta, this.player.isMoving, this.player.isSilent, noiseMultiplier);
+    const surfaceLabel = surface ? surface.label : null;
+    if (this.lastFloorSurface !== surfaceLabel) {
+      this.lastFloorSurface = surfaceLabel;
+      this.floorSurfaceBlock.hidden = !surface;
+      this.floorSurfaceName.textContent = surfaceLabel || "";
+    }
     this.updateMovementIndicator(this.player.isMoving);
     this.updateMovementMode(this.player.isSilent);
     this.playerStatus.textContent = this.player.isHidden ? "HIDDEN" : "SAFE";
@@ -330,7 +368,159 @@ class Game {
     }
   }
 
+  getLevelTimeLimit() {
+    return Number.isFinite(this.currentLevel.timeLimit) ? this.currentLevel.timeLimit : null;
+  }
+
+  createDust() {
+    return Array.from({ length: 58 }, () => ({
+      x: Math.random() * this.canvas.width,
+      y: Math.random() * this.canvas.height,
+      radius: 0.6 + Math.random() * 1.4,
+      speed: 3 + Math.random() * 8,
+      drift: -2 + Math.random() * 4,
+      opacity: 0.12 + Math.random() * 0.28
+    }));
+  }
+
+  createShiftingWallStates() {
+    return (this.currentLevel.shiftingWalls || []).map((wall) => {
+      const obstacle = this.currentLevel.collision.obstacles.find(
+        (item) => item.id === wall.obstacleId
+      );
+      if (!obstacle) {
+        throw new Error(`Unknown shifting wall obstacle: ${wall.obstacleId}`);
+      }
+      const start = wall.positions[0];
+      obstacle.x = start.x;
+      obstacle.y = start.y;
+      return { config: wall, obstacle, positionIndex: 0, elapsed: 0 };
+    });
+  }
+
+  updateShiftingWalls(delta) {
+    this.shiftingWallStates.forEach((state) => {
+      state.elapsed += delta;
+      if (state.elapsed < state.config.interval) {
+        return;
+      }
+
+      const nextIndex = (state.positionIndex + 1) % state.config.positions.length;
+      const target = state.config.positions[nextIndex];
+      const candidate = {
+        x: target.x,
+        y: target.y,
+        width: state.obstacle.width,
+        height: state.obstacle.height
+      };
+      const otherObstacles = this.collisionSystem.obstacles.filter(
+        (obstacle) => obstacle !== state.obstacle
+      );
+      const actors = [
+        { x: this.player.x, y: this.player.y, width: this.player.width, height: this.player.height },
+        { x: this.enemy.x, y: this.enemy.y, width: this.enemy.width, height: this.enemy.height }
+      ];
+      const blocksActor = actors.some((actor) => this.rectanglesOverlap(
+        candidate,
+        {
+          x: actor.x - actor.width / 2,
+          y: actor.y - actor.height,
+          width: actor.width,
+          height: actor.height
+        }
+      ));
+      const blocksObstacle = otherObstacles.some((obstacle) =>
+        this.rectanglesOverlap(candidate, obstacle)
+      );
+
+      if (blocksActor || blocksObstacle) {
+        state.elapsed = state.config.interval;
+        return;
+      }
+
+      state.obstacle.x = target.x;
+      state.obstacle.y = target.y;
+      state.positionIndex = nextIndex;
+      state.elapsed = 0;
+    });
+  }
+
+  rectanglesOverlap(first, second) {
+    return first.x < second.x + second.width &&
+      first.x + first.width > second.x &&
+      first.y < second.y + second.height &&
+      first.y + first.height > second.y;
+  }
+
+  getFloorSurfaceAt(x, y) {
+    return (this.currentLevel.floorSurfaces || []).find((surface) =>
+      x >= surface.x &&
+      x <= surface.x + surface.width &&
+      y >= surface.y &&
+      y <= surface.y + surface.height
+    ) || null;
+  }
+
+  updateCountdownDisplay() {
+    const timed = this.levelTimeRemaining !== null;
+    this.levelCountdownBlock.hidden = !timed;
+    if (!timed) {
+      return;
+    }
+
+    const totalSeconds = Math.ceil(this.levelTimeRemaining);
+    const time = `${String(Math.floor(totalSeconds / 60)).padStart(2, "0")}:` +
+      `${String(totalSeconds % 60).padStart(2, "0")}`;
+    const warning = this.levelTimeRemaining <= 30;
+    if (this.lastCountdownText !== time) {
+      this.lastCountdownText = time;
+      this.countdownTimer.textContent = time;
+    }
+    if (this.lastCountdownWarning !== warning) {
+      this.lastCountdownWarning = warning;
+      this.levelCountdownBlock.dataset.warning = String(warning);
+    }
+  }
+
+  updateNextLevelButton() {
+    const hasNextLevel = this.currentLevelIndex + 1 < levels.length;
+    this.nextLevelButton.disabled = !hasNextLevel;
+    this.nextLevelButton.title = hasNextLevel ?
+      `Continue to ${levels[this.currentLevelIndex + 1].name}.` :
+      "There are no more available levels yet.";
+  }
+
+  advanceToNextLevel() {
+    if (!this.isLevelComplete || this.currentLevelIndex + 1 >= levels.length) {
+      return false;
+    }
+
+    this.stop();
+    this.currentLevelIndex += 1;
+    this.currentLevel = levels[this.currentLevelIndex];
+    this.canvas.width = this.currentLevel.width;
+    this.canvas.height = this.currentLevel.height;
+    this.defaultGameMessage = this.currentLevel.tutorial;
+    this.resetRun();
+    showScreen("game");
+    return true;
+  }
+
+  expireRun() {
+    this.runExpired = true;
+    this.gameMessage.textContent = "TIME EXPIRED — RETURN TO THE MENU TO TRY AGAIN.";
+    this.gameMessageUntil = 0;
+    this.keys.clear();
+    this.stop();
+    this.updateCountdownDisplay();
+    this.render(performance.now(), 0);
+  }
+
   handleDetection(event) {
+    if (this.runExpired || this.isLevelComplete) {
+      return;
+    }
+
     const type = event.detail.type;
     if (type !== "heard" && type !== "chase" && type !== "caught") {
       return;
@@ -352,13 +542,15 @@ class Game {
   }
 
   checkExit() {
-    const exit = this.currentLevel.exit;
-    if (!exit || this.isLevelComplete) {
+    const exits = this.currentLevel.exits || (this.currentLevel.exit ? [this.currentLevel.exit] : []);
+    if (exits.length === 0 || this.isLevelComplete || this.runExpired) {
       return false;
     }
 
-    const distance = Math.hypot(exit.x - this.player.x, exit.y - this.player.y);
-    if (distance > exit.triggerRadius) {
+    const reachedExit = exits.some((exit) =>
+      Math.hypot(exit.x - this.player.x, exit.y - this.player.y) <= exit.triggerRadius
+    );
+    if (!reachedExit) {
       this.exitMessageShown = false;
       return false;
     }
@@ -377,11 +569,18 @@ class Game {
   }
 
   completeLevel() {
+    if (this.runCaught || this.runExpired || this.isLevelComplete) {
+      return;
+    }
+
     this.isLevelComplete = true;
     this.updateScoreHud();
     this.completedLevelName.textContent = this.currentLevel.name.toUpperCase();
+    this.completedLevelTitle.textContent = `LEVEL ${this.currentLevel.id} COMPLETED`;
     this.completedSurvivalTime.textContent = this.survivalTimer.textContent;
     this.completedScore.textContent = this.scoreValue.textContent;
+    this.updateNextLevelButton();
+    this.stop();
     showScreen("levelComplete");
   }
 
@@ -503,15 +702,22 @@ class Game {
   drawRoom(time) {
     const context = this.context;
     context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    context.save();
+    context.scale(this.canvas.width / 960, this.canvas.height / 540);
     this.drawWalls();
     this.drawFloor();
     this.drawDoor();
     this.drawFurniture();
-    this.drawObstacles();
-    this.drawExit(time);
     this.drawBrokenLight(time);
     this.drawWarningLight(time);
     this.drawCornerShadows();
+    context.restore();
+
+    this.drawFloorSurfaces();
+    this.drawHidingPlaces();
+    this.drawObstacles();
+    (this.currentLevel.exits || (this.currentLevel.exit ? [this.currentLevel.exit] : []))
+      .forEach((exit) => this.drawExit(time, exit));
   }
 
   drawWalls() {
@@ -633,8 +839,7 @@ class Game {
     context.fill();
   }
 
-  drawExit(time) {
-    const exit = this.currentLevel.exit;
+  drawExit(time, exit) {
     if (!exit) {
       return;
     }
@@ -675,6 +880,74 @@ class Game {
     context.textAlign = "center";
     context.fillText("EXIT", exit.x, top - 9);
     context.restore();
+  }
+
+  drawFloorSurfaces() {
+    const context = this.context;
+    const colors = {
+      gravel: "rgba(133, 111, 76, 0.1)",
+      "broken-glass": "rgba(119, 139, 137, 0.12)",
+      metal: "rgba(106, 115, 115, 0.1)"
+    };
+
+    (this.currentLevel.floorSurfaces || []).forEach((surface) => {
+      context.fillStyle = colors[surface.id] || "rgba(105, 103, 91, 0.045)";
+      context.fillRect(surface.x, surface.y, surface.width, surface.height);
+      context.strokeStyle = "rgba(8, 9, 8, 0.24)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(surface.x, surface.y);
+      context.lineTo(surface.x, surface.y + surface.height);
+      context.stroke();
+      if (surface.id === "broken-glass") {
+        context.strokeStyle = "rgba(175, 188, 180, 0.22)";
+        context.beginPath();
+        for (let index = 0; index < 5; index += 1) {
+          const x = surface.x + 22 + index * 39;
+          const y = surface.y + 55 + (index % 2) * 70;
+          context.moveTo(x, y);
+          context.lineTo(x + 10, y + 3);
+          context.lineTo(x + 16, y - 6);
+        }
+        context.stroke();
+      }
+    });
+  }
+
+  drawHidingPlaces() {
+    const context = this.context;
+    this.currentLevel.hidingPlaces.forEach((place) => {
+      if (!place.visual) {
+        return;
+      }
+
+      const { width, height } = place.visual;
+      const left = place.x - width / 2;
+      const top = place.y - height;
+      context.fillStyle = "rgba(0, 0, 0, 0.58)";
+      context.fillRect(left - 5, top + height - 3, width + 10, 7);
+      const metal = context.createLinearGradient(left, 0, left + width, 0);
+      metal.addColorStop(0, "#202320");
+      metal.addColorStop(0.45, "#47473f");
+      metal.addColorStop(1, "#1a1d1b");
+      context.fillStyle = metal;
+      context.fillRect(left, top, width, height);
+      context.strokeStyle = "rgba(8, 9, 8, 0.88)";
+      context.lineWidth = 2;
+      context.strokeRect(left + 1, top + 1, width - 2, height - 2);
+      context.strokeStyle = "rgba(177, 164, 135, 0.24)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(place.x, top + 3);
+      context.lineTo(place.x, top + height - 3);
+      context.moveTo(left + 5, top + height * 0.28);
+      context.lineTo(left + width - 5, top + height * 0.28);
+      context.moveTo(left + 5, top + height * 0.7);
+      context.lineTo(left + width - 5, top + height * 0.7);
+      context.stroke();
+      context.fillStyle = "#89724d";
+      context.fillRect(place.x + width * 0.23, place.y - height * 0.55, 2, 9);
+    });
   }
 
   drawFurniture() {
@@ -980,7 +1253,17 @@ class Game {
 
   drawVignette() {
     const context = this.context;
-    const vignette = context.createRadialGradient(480, 270, 110, 480, 270, 570);
+    const centerX = this.canvas.width / 2;
+    const centerY = this.canvas.height / 2;
+    const radius = Math.max(this.canvas.width, this.canvas.height) * 0.6;
+    const vignette = context.createRadialGradient(
+      centerX,
+      centerY,
+      radius * 0.19,
+      centerX,
+      centerY,
+      radius
+    );
     vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
     vignette.addColorStop(0.62, "rgba(0, 0, 0, 0.2)");
     vignette.addColorStop(1, "rgba(0, 0, 0, 0.82)");

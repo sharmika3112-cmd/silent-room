@@ -299,7 +299,7 @@ body {
   display: grid;
   align-self: start;
   align-content: start;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.55rem 1rem;
   padding: 0.65rem 0.8rem;
   border: 1px solid rgba(139, 132, 117, 0.2);
@@ -332,6 +332,19 @@ body {
   font-size: 0.72rem;
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
+}
+
+.run-stat[hidden] {
+  display: none;
+}
+
+.countdown-stat strong {
+  color: #c9a76b;
+}
+
+.countdown-stat[data-warning="true"] strong {
+  color: #d35e55;
+  animation: alert-pulse 0.9s ease-in-out infinite;
 }
 
 #currentLevelLabel {
@@ -475,6 +488,17 @@ body {
   color: #aab69d;
   font-size: 0.66rem;
   letter-spacing: 0.1em;
+}
+
+.floor-surface {
+  color: #c19a67;
+}
+
+.floor-surface strong {
+  margin-left: 0.3rem;
+  color: #ddbd86;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
 }
 
 .player-status strong[data-hidden="true"],
