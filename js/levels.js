@@ -1,4 +1,35 @@
 // Level data is kept separate so future phases can add all five levels here.
+const obstacleLayouts = {
+  silentBeginning: [
+    { id: "dresser", type: "cabinet", x: 134, y: 244, width: 191, height: 121 },
+    { id: "crate-a", type: "crate", x: 520, y: 477, width: 52, height: 34 },
+    { id: "table-a", type: "broken-table", x: 705, y: 482, width: 78, height: 30 },
+    { id: "debris-a", type: "debris", x: 852, y: 496, width: 44, height: 18 }
+  ],
+  shiftingWalls: [
+    { id: "crate-b", type: "crate", x: 220, y: 480, width: 58, height: 36 },
+    { id: "wall-b", type: "low-wall", x: 420, y: 476, width: 104, height: 40 },
+    { id: "table-b", type: "broken-table", x: 670, y: 485, width: 92, height: 28 }
+  ],
+  watcher: [
+    { id: "dresser-c", type: "cabinet", x: 130, y: 242, width: 190, height: 123 },
+    { id: "shelf-c", type: "low-wall", x: 400, y: 472, width: 112, height: 44 },
+    { id: "crate-c", type: "crate", x: 735, y: 481, width: 54, height: 35 }
+  ],
+  echoesOfFear: [
+    { id: "table-d", type: "broken-table", x: 270, y: 480, width: 96, height: 30 },
+    { id: "wall-d", type: "low-wall", x: 495, y: 470, width: 88, height: 48 },
+    { id: "crate-d", type: "crate", x: 735, y: 484, width: 58, height: 34 },
+    { id: "debris-d", type: "debris", x: 852, y: 500, width: 46, height: 16 }
+  ],
+  finalSilence: [
+    { id: "crate-e", type: "crate", x: 180, y: 480, width: 60, height: 38 },
+    { id: "wall-e", type: "low-wall", x: 350, y: 470, width: 96, height: 50 },
+    { id: "table-e", type: "broken-table", x: 575, y: 482, width: 108, height: 30 },
+    { id: "debris-e", type: "debris", x: 790, y: 498, width: 54, height: 18 }
+  ]
+};
+
 const levels = [
   {
     id: 1,
@@ -12,9 +43,7 @@ const levels = [
         right: 936,
         bottom: 536
       },
-      obstacles: [
-        { x: 134, y: 244, width: 191, height: 121 }
-      ]
+      obstacles: obstacleLayouts.silentBeginning
     },
     enemy: {
       spawn: { x: 680, y: 460 },

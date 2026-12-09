@@ -280,6 +280,7 @@ class Game {
     this.drawFloor();
     this.drawDoor();
     this.drawFurniture();
+    this.drawObstacles();
     this.drawBrokenLight(time);
     this.drawWarningLight(time);
     this.drawCornerShadows();
@@ -446,6 +447,108 @@ class Game {
     context.beginPath();
     context.ellipse(340, 351, 53, 9, -0.08, 0, Math.PI * 2);
     context.fill();
+  }
+
+  drawObstacles() {
+    const context = this.context;
+    this.currentLevel.collision.obstacles.forEach((obstacle) => {
+      if (obstacle.type === "cabinet") {
+        return;
+      }
+
+      context.fillStyle = "rgba(0, 0, 0, 0.56)";
+      context.beginPath();
+      context.ellipse(
+        obstacle.x + obstacle.width / 2,
+        obstacle.y + obstacle.height,
+        obstacle.width * 0.56,
+        5,
+        0,
+        0,
+        Math.PI * 2
+      );
+      context.fill();
+
+      if (obstacle.type === "crate") {
+        const wood = context.createLinearGradient(obstacle.x, obstacle.y, obstacle.x, obstacle.y + obstacle.height);
+        wood.addColorStop(0, "#514634");
+        wood.addColorStop(1, "#29271f");
+        context.fillStyle = wood;
+        context.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+        context.strokeStyle = "rgba(9, 10, 8, 0.8)";
+        context.lineWidth = 2;
+        context.strokeRect(obstacle.x + 2, obstacle.y + 2, obstacle.width - 4, obstacle.height - 4);
+        context.strokeStyle = "rgba(173, 151, 111, 0.35)";
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(obstacle.x + 4, obstacle.y + 4);
+        context.lineTo(obstacle.x + obstacle.width - 4, obstacle.y + obstacle.height - 4);
+        context.moveTo(obstacle.x + obstacle.width - 4, obstacle.y + 4);
+        context.lineTo(obstacle.x + 4, obstacle.y + obstacle.height - 4);
+        context.moveTo(obstacle.x + obstacle.width / 2, obstacle.y + 2);
+        context.lineTo(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height - 2);
+        context.stroke();
+        return;
+      }
+
+      if (obstacle.type === "broken-table") {
+        context.fillStyle = "#302c24";
+        context.fillRect(obstacle.x, obstacle.y + 4, obstacle.width, 8);
+        context.fillStyle = "#171816";
+        context.fillRect(obstacle.x + 7, obstacle.y + 12, 6, obstacle.height - 12);
+        context.fillRect(obstacle.x + obstacle.width - 14, obstacle.y + 12, 6, obstacle.height - 12);
+        context.strokeStyle = "rgba(166, 147, 112, 0.32)";
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(obstacle.x + 6, obstacle.y + 7);
+        context.lineTo(obstacle.x + obstacle.width * 0.43, obstacle.y + 9);
+        context.lineTo(obstacle.x + obstacle.width * 0.55, obstacle.y + 4);
+        context.lineTo(obstacle.x + obstacle.width - 5, obstacle.y + 8);
+        context.stroke();
+        return;
+      }
+
+      if (obstacle.type === "low-wall") {
+        const stone = context.createLinearGradient(obstacle.x, obstacle.y, obstacle.x, obstacle.y + obstacle.height);
+        stone.addColorStop(0, "#353531");
+        stone.addColorStop(1, "#1a1c1a");
+        context.fillStyle = stone;
+        context.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+        context.strokeStyle = "rgba(6, 8, 7, 0.8)";
+        context.lineWidth = 2;
+        context.strokeRect(obstacle.x + 1, obstacle.y + 1, obstacle.width - 2, obstacle.height - 2);
+        context.strokeStyle = "rgba(164, 159, 143, 0.17)";
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(obstacle.x + 2, obstacle.y + obstacle.height * 0.48);
+        context.lineTo(obstacle.x + obstacle.width - 2, obstacle.y + obstacle.height * 0.48);
+        context.moveTo(obstacle.x + obstacle.width * 0.38, obstacle.y + 2);
+        context.lineTo(obstacle.x + obstacle.width * 0.38, obstacle.y + obstacle.height * 0.48);
+        context.moveTo(obstacle.x + obstacle.width * 0.7, obstacle.y + obstacle.height * 0.48);
+        context.lineTo(obstacle.x + obstacle.width * 0.7, obstacle.y + obstacle.height - 2);
+        context.stroke();
+        return;
+      }
+
+      if (obstacle.type === "debris") {
+        context.fillStyle = "#383329";
+        context.strokeStyle = "rgba(8, 9, 8, 0.88)";
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.moveTo(obstacle.x, obstacle.y + obstacle.height);
+        context.lineTo(obstacle.x + obstacle.width * 0.2, obstacle.y + obstacle.height * 0.25);
+        context.lineTo(obstacle.x + obstacle.width * 0.42, obstacle.y + obstacle.height * 0.72);
+        context.lineTo(obstacle.x + obstacle.width * 0.64, obstacle.y);
+        context.lineTo(obstacle.x + obstacle.width, obstacle.y + obstacle.height * 0.58);
+        context.lineTo(obstacle.x + obstacle.width * 0.82, obstacle.y + obstacle.height);
+        context.closePath();
+        context.fill();
+        context.stroke();
+        return;
+      }
+
+      throw new Error(`Unknown SILENT ROOM obstacle type: ${obstacle.type}`);
+    });
   }
 
   drawBrokenLight(time) {
