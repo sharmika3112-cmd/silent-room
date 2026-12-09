@@ -7,14 +7,63 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="game-shell">
-    <h1>SILENT ROOM</h1>
+  <main class="app-shell">
+    <section class="screen menu-screen" id="menuScreen" aria-labelledby="menuTitle">
+      <div class="menu-content">
+        <p class="eyebrow">A HORROR SURVIVAL EXPERIENCE</p>
+        <h1 id="menuTitle">SILENT ROOM</h1>
+        <p class="tagline">Every sound can be your last.</p>
 
-    <div class="canvas-frame">
-      <canvas id="gameCanvas" width="960" height="540" aria-label="SILENT ROOM game area">
-        Your browser does not support HTML5 Canvas.
-      </canvas>
-    </div>
+        <nav class="menu-buttons" aria-label="Main menu">
+          <button class="menu-button primary-button" type="button" data-screen-target="game">
+            Play
+          </button>
+          <button class="menu-button" type="button" data-screen-target="howToPlay">
+            How to Play
+          </button>
+          <button class="menu-button" type="button" data-screen-target="credits">
+            Credits
+          </button>
+        </nav>
+      </div>
+      <span class="room-light" aria-hidden="true"></span>
+    </section>
+
+    <section class="screen content-screen" id="howToPlayScreen" aria-labelledby="howToPlayTitle" hidden>
+      <div class="content-panel">
+        <p class="eyebrow">BE QUIET. STAY ALIVE.</p>
+        <h2 id="howToPlayTitle">How to Play</h2>
+        <p>Move silently through the darkness. Every sound you make can attract enemies.</p>
+        <p>Your objective is to survive and find the exit.</p>
+        <button class="menu-button back-button" type="button" data-screen-target="menu">Back</button>
+      </div>
+    </section>
+
+    <section class="screen content-screen" id="creditsScreen" aria-labelledby="creditsTitle" hidden>
+      <div class="content-panel">
+        <p class="eyebrow">A GAME IN THE DARK</p>
+        <h2 id="creditsTitle">Credits</h2>
+        <p class="credit-title">SILENT ROOM</p>
+        <p>Developed as a 2D HTML5 Canvas horror game.</p>
+        <button class="menu-button back-button" type="button" data-screen-target="menu">Back</button>
+      </div>
+    </section>
+
+    <section class="screen game-screen" id="gameScreen" aria-labelledby="gameTitle" hidden>
+      <header class="game-header">
+        <div>
+          <p class="eyebrow">THE DARK IS LISTENING</p>
+          <h2 id="gameTitle">SILENT ROOM</h2>
+        </div>
+        <button class="menu-button back-button" type="button" data-screen-target="menu">Main Menu</button>
+      </header>
+      <p class="game-message" role="status">Your nightmare begins...</p>
+      <div class="canvas-frame">
+        <canvas id="gameCanvas" width="960" height="540" aria-label="SILENT ROOM game area">
+          Your browser does not support HTML5 Canvas.
+        </canvas>
+      </div>
+    </section>
   </main>
 
   <!-- Load the architecture files in dependency order. -->
